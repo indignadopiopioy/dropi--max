@@ -75,3 +75,13 @@ pip install pytest && python -m pytest -q
 - `create_order` está bloqueado en el cliente MCP de DROPI MAX.
 
 Detalle de lo que funciona y lo que no: [HACKATHON.md](HACKATHON.md). Guion del video: [GUION_VIDEO.md](GUION_VIDEO.md).
+
+## Pedidos reclamables (configurable)
+
+Apartado **Reclamables** en la app, `/reclamables` en Telegram y la herramienta `dropimax_reclamables` en Claude.
+
+- **Proveedor no despachó**: pedidos sin guía (`PENDIENTE`) o con guía que no salieron a transporte (`GUIA_GENERADA`, `PREPARADO PARA TRANSPORTADORA`…) después de N días, con opción de contar solo días hábiles. Revisa que `PENDIENTE` en tu cuenta signifique "confirmado, sin guía"; si no, quítalo de la lista.
+- **Estancado antes de devolución**: más de X días en tránsito, última milla, novedad u otro estatus (días por grupo).
+- La configuración se guarda en `data/reclamos_config.json` (local, no cambia nada en Dropi). Exporta la lista en CSV desde `/api/reclamables.csv` para el reclamo por CAS.
+- El MCP de Dropi no da la fecha del último cambio de estatus (`updated_at` de `get_order` se actualiza solo). DROPI MAX guarda su propia bitácora en `data/estado_log.json` (solo número de pedido, estatus y fecha) y, mientras no vea un cambio, cuenta los días desde la creación del pedido y lo indica.
+- Solo marca pedidos: no abre reclamos ni cambia nada en Dropi.

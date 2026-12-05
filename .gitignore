@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 venv/
 data/sepomex.txt
+data/estado_log.json
+data/reclamos_config.json

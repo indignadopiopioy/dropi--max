@@ -41,6 +41,14 @@ def dropimax_parados(limite: int = 20) -> str:
     return _j(A.radar(ds())[:limite])
 
 
+@server.tool(description="Pedidos reclamables según reglas configurables: proveedor que no despachó en N días y pedidos estancados X días en un estatus antes de devolución.")
+def dropimax_reclamables(limite: int = 30) -> str:
+    from . import reclamos as R
+    r = R.reclamables(ds())
+    r["rows"] = r["rows"][:limite]
+    return _j(r)
+
+
 @server.tool(description="Tasa de entrega por estado, ciudad, transportadora y estado+transportadora.")
 def dropimax_mapa_entregas(minimo_cerrados: int = 5) -> str:
     return _j(A.zone_stats(ds(), minimo_cerrados))

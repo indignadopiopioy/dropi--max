@@ -66,6 +66,16 @@ def _tools(ds: Dataset):
         return json.dumps(A.best_carrier(ds, ciudad) or {"sin_datos": True}, ensure_ascii=False)
 
     @beta_tool
+    def reclamables() -> str:
+        """Pedidos que se pueden reclamar según las reglas configuradas por el vendedor:
+        proveedor que no despachó en N días (con o sin guía) y pedidos estancados más de X días
+        en un estatus antes de la devolución. Incluye a quién reclamar y la acción."""
+        from . import reclamos as R
+        r = R.reclamables(ds)
+        r["rows"] = r["rows"][:25]
+        return json.dumps(r, ensure_ascii=False)
+
+    @beta_tool
     def duplicados() -> str:
         """Pares de pedidos del mismo comprador en menos de 48 horas."""
         return json.dumps(A.duplicates(ds), ensure_ascii=False)
@@ -148,6 +158,15 @@ def _ask_local(ds: Dataset, q: str) -> str:
         lines = [f"{len(rows)} pedidos por confirmar:"]
         for r in rows[:10]:
             lines.append(f"{icon[r['level']]} {r['order_id']} · {r['city']} · {_money(r['total'])} → {r['action']}. {'; '.join(r['reasons'])}")
+        return "\n".join(lines)
+    if any(k in t for k in ("reclam", "cas ", "extravi", "no despach", "proveedor")):
+        from . import reclamos as R
+        r = R.reclamables(ds)
+        if not r["total"]:
+            return "No hay pedidos reclamables con tu configuración actual."
+        lines = [f"{r['total']} pedidos reclamables ({_money(r['monto'])}): {r['por_regla']['sin_salir']} proveedor sin despachar, {r['por_regla']['estancado']} estancados."]
+        for x in r["rows"][:10]:
+            lines.append(f"• {x['order_id']} · {x['regla_label']} · {x['dias']} días{' hábiles' if x['habiles'] else ''} (límite {x['umbral']}) · {x['city']} · {x['carrier']} → reclamar a {x['a_quien']}")
         return "\n".join(lines)
     if any(k in t for k in ("parad", "bloque", "novedad", "atend", "urgente")):
         rows = A.radar(ds)[:8]

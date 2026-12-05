@@ -6,11 +6,12 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import analytics as A
+from . import reclamos as R
 from .address import sepomex_source, verify
 from .assistant import ask
 from .data import load_dataset
@@ -41,6 +42,35 @@ def api_semaforo():
 @app.get("/api/radar")
 def api_radar():
     return A.radar(ds())
+
+
+@app.get("/api/reclamables")
+def api_reclamables():
+    return R.reclamables(ds())
+
+
+@app.get("/api/reclamables/config")
+def api_reclamos_cfg():
+    return R.load_config()
+
+
+@app.put("/api/reclamables/config")
+def api_reclamos_cfg_save(body: dict):
+    """Guarda la configuración local de DROPI MAX. No cambia nada en Dropi."""
+    return R.save_config(body)
+
+
+@app.get("/api/reclamables.csv")
+def api_reclamables_csv():
+    import csv, io
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["pedido", "estatus", "regla", "a_quien", "dias", "umbral", "dias_habiles", "base", "ciudad", "estado", "transportadora", "total_mxn", "creado"])
+    for r in R.reclamables(ds())["rows"]:
+        w.writerow([r["order_id"], r["status"], r["regla_label"], r["a_quien"], r["dias"], r["umbral"], "sí" if r["habiles"] else "no",
+                    r["base"], r["city"], r["state"], r["carrier"], r["total"], r["created_at"]])
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=reclamables_dropi_max.csv"})
 
 
 @app.get("/api/mapa")

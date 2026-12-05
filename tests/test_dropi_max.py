@@ -60,3 +60,23 @@ def test_write_tools_blocked():
 
     with pytest.raises(PermissionError):
         asyncio.run(DropiMCP(url="http://x").call("create_order", {}))
+
+
+def test_reclamables_reglas_configurables(tmp_path, monkeypatch):
+    from datetime import datetime
+    from dropi_max import reclamos as R
+    from dropi_max.data import Dataset, Order
+    monkeypatch.setattr(R, "CONFIG_FILE", tmp_path / "cfg.json")
+    now = datetime(2026, 12, 7, 12, 0)  # lunes
+    ds = Dataset(orders=[
+        Order("1", "GUIA_GENERADA", "MONTERREY", "AMPM", 1000, datetime(2026, 12, 4, 12, 0)),   # viernes: 1 día hábil
+        Order("2", "PENDIENTE", "MONTERREY", "AMPM", 1000, datetime(2026, 12, 1, 12, 0)),       # 4 días hábiles
+        Order("3", "EN TRANSITO", "MONTERREY", "AMPM", 1000, datetime(2026, 11, 30, 12, 0)),    # 7 días
+        Order("4", "PAQUETE EN DEVOLUCION", "MONTERREY", "AMPM", 1000, datetime(2026, 11, 1)),  # devolución: no
+    ], source="demo", label="DEMO SIMULADA", as_of=now)
+    r = R.reclamables(ds, log={})
+    assert {x["order_id"] for x in r["rows"]} == {"2", "3"}
+    assert R.business_days(datetime(2026, 12, 4, 12), now) == 1.0
+    cfg = R.save_config({"estancado": {"dias_por_grupo": {"transito": 10}}, "sin_salir": {"solo_habiles": False}})
+    r = R.reclamables(ds, cfg, log={})
+    assert {x["order_id"] for x in r["rows"]} == {"1", "2"}

@@ -33,6 +33,11 @@ def allowed(update: Update) -> bool:
     return not ALLOWED or (update.effective_user and update.effective_user.id in ALLOWED)
 
 
+def _recl(d) -> int:
+    from . import reclamos as R
+    return R.reclamables(d)["total"]
+
+
 def panel_text() -> str:
     d = ds()
     s = A.summary(d)
@@ -46,6 +51,7 @@ def panel_text() -> str:
         f"🕓 Por confirmar: <b>{len(sem)}</b> (🔴 {sum(r['level']=='rojo' for r in sem)} · 🟡 {sum(r['level']=='amarillo' for r in sem)})\n"
         f"🚚 En tránsito: {g.get('transito', 0)} · Última milla: {g.get('ultima_milla', 0)}\n"
         f"⚠️ Novedades: {g.get('novedad', 0)} · Fuera de plazo: {len(radar)}\n"
+        f"📝 Reclamables: <b>{_recl(d)}</b>\n"
         f"↩️ Devueltos: {g.get('devuelto', 0)} · Duplicados: {len(A.duplicates(d))}\n\n"
         f"Actualiza cada {REFRESH_MIN} min · datos al {s['as_of'].replace('T', ' ')}"
     )
@@ -62,7 +68,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not await guard(update):
         return
     await update.message.reply_text(
-        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /impacto\n"
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /impacto\n"
         "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
     )
 
@@ -139,6 +145,7 @@ def main():
     app.add_handler(CommandHandler("riesgo", _reply("¿qué confirmo hoy?")))
     app.add_handler(CommandHandler("parados", _reply("¿qué está parado?")))
     app.add_handler(CommandHandler("mapa", _reply("¿dónde pongo la pauta?")))
+    app.add_handler(CommandHandler("reclamables", _reply("reclamables")))
     app.add_handler(CommandHandler("duplicados", _reply("duplicados")))
     app.add_handler(CommandHandler("impacto", _reply("impacto")))
     app.add_handler(CommandHandler("direccion", direccion))

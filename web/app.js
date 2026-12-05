@@ -5,7 +5,7 @@ const api = (p, o) => fetch(p, o).then(r => r.json());
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let chatHistory = [];
 
-const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto"};
+const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables"};
 document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 $("#reload").onclick = async () => { await api("/api/recargar", {method: "POST"}); go(current); };
 
@@ -23,6 +23,7 @@ async function header() {
   const el = $("#source");
   el.textContent = s.source === "demo" ? "DEMO SIMULADA" : s.source === "mcp" ? "● En vivo · MCP Dropi" : "● Datos reales · sin datos personales"; el.title = s.label; el.classList.toggle("demo", s.source === "demo");
   $("#clock").textContent = "Datos al " + s.as_of.replace("T", " ") + " · se actualiza cada " + s.refresh_min + " min";
+  api("/api/reclamables").then(r => { $("#recl-n").textContent = r.total; });
   $("#who-sub").textContent = s.source === "demo" ? "Modo demo" : "Cuenta México · MCP Dropi";
   return s;
 }
@@ -68,6 +69,55 @@ const VIEWS = {
               ${r.carrier_tip ? `<div class="tip">💡 ${esc(r.carrier_tip)}</div>` : ""}</div>
             <span class="tag ${r.level}">${esc(r.action)}</span></div>`).join("") || "<p class='muted'>Sin pedidos.</p>"}</div>`;
       view.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
+    };
+    draw();
+  },
+
+  async reclamos() {
+    await header();
+    const data = await api("/api/reclamables");
+    const cfg = data.config;
+    let filter = "todos";
+    const GL = {transito: "En tránsito", ultima_milla: "Última milla", novedad: "Novedad", otro: "Otro estatus"};
+    const draw = () => {
+      const rows = data.rows.filter(r => filter === "todos" || r.regla === filter);
+      const names = {todos: "⚙ Todos", sin_salir: "📦 Proveedor", estancado: "⏳ Estancados"};
+      const cnt = f => f === "todos" ? data.total : data.por_regla[f];
+      view.innerHTML = `<div class="tabs"><div class="wrap">${Object.keys(names).map(f => `<button class="${f===filter?"on":""}" data-f="${f}">${names[f]} <span class="n">${cnt(f)}</span></button>`).join("")}</div></div>
+        <p class="sub"><b>${data.total} pedidos reclamables · ${money(data.monto)}</b>. Tú decides los días en la configuración. DROPI MAX solo los marca: el reclamo lo haces tú en Dropi.</p>
+        <div class="grid two recl">
+          <div class="card list">${rows.map(r => `
+            <div class="row"><div class="av dot-${r.regla === "sin_salir" ? "o" : "rojo"}">${Math.round(r.dias)}d</div>
+              <div class="main"><div class="t1">Pedido ${r.order_id} · ${esc(r.regla_label)}</div>
+                <div class="t2">${esc(r.status)} · ${esc(r.city)} · ${esc(r.carrier)} · ${money(r.total)}</div>
+                <div class="t2"><b>${r.dias} días${r.habiles ? " hábiles" : ""}</b> ${esc(r.base)} · límite ${r.umbral} · se pasó ${r.exceso} días</div>
+                <div class="t2">👉 Reclamar a <b>${esc(r.a_quien)}</b>. ${esc(r.accion)}</div></div>
+              <span class="tag ${r.regla === "sin_salir" ? "amarillo" : "rojo"}">${r.regla === "sin_salir" ? "Proveedor" : "Transportadora"}</span></div>`).join("") || "<p class='muted'>Nada que reclamar con esta configuración.</p>"}</div>
+          <div class="card cfg"><h3><span class="ic">⚙</span>Configurar reglas</h3>
+            <form id="cfg">
+              <label class="radio ${cfg.sin_salir.activo ? "on" : ""}"><input type="checkbox" name="s_act" ${cfg.sin_salir.activo ? "checked" : ""}> <b>Proveedor no despachó</b><br>
+                <span class="muted">Pedido con o sin guía que no salió a transporte en</span>
+                <span class="inl"><input type="number" name="s_dias" min="0" max="60" value="${cfg.sin_salir.dias}"> días</span>
+                <span class="inl"><input type="checkbox" name="s_hab" ${cfg.sin_salir.solo_habiles ? "checked" : ""}> solo días hábiles (sin sábado ni domingo)</span></label>
+              <div class="fld"><span>Estatus "sin guía"</span><input name="s_sin" value="${esc(cfg.sin_salir.estados_sin_guia.join(", "))}"></div>
+              <div class="fld"><span>Estatus "con guía, sin salir"</span><input name="s_con" value="${esc(cfg.sin_salir.estados_con_guia.join(", "))}"></div>
+              <label class="radio ${cfg.estancado.activo ? "on" : ""}"><input type="checkbox" name="e_act" ${cfg.estancado.activo ? "checked" : ""}> <b>Estancado antes de devolución</b><br>
+                <span class="muted">Más de X días en un estatus:</span>
+                ${Object.keys(GL).map(g => `<span class="inl">${GL[g]} <input type="number" name="e_${g}" min="0" max="90" value="${cfg.estancado.dias_por_grupo[g] ?? 5}"> días</span>`).join("")}
+                <span class="inl"><input type="checkbox" name="e_hab" ${cfg.estancado.solo_habiles ? "checked" : ""}> solo días hábiles</span></label>
+              <button class="btn">Guardar y recalcular</button> <a class="btn blue" href="/api/reclamables.csv">⬇ Descargar CSV</a>
+              <p class="muted small">El MCP de Dropi no da la fecha del último cambio de estatus. DROPI MAX la aprende sola: cada vez que lee tus pedidos anota cuándo cambió cada uno. Mientras no tenga ese historial, cuenta desde la creación del pedido y lo indica. ${data.con_historial} de ${data.total} ya tienen historial.</p>
+            </form></div>
+        </div>`;
+      view.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
+      $("#cfg").onsubmit = async e => {
+        e.preventDefault();
+        const f = new FormData(e.target), list = k => String(f.get(k) || "").split(",").map(x => x.trim()).filter(Boolean);
+        const body = {sin_salir: {activo: f.has("s_act"), dias: +f.get("s_dias"), solo_habiles: f.has("s_hab"), estados_sin_guia: list("s_sin"), estados_con_guia: list("s_con")},
+          estancado: {activo: f.has("e_act"), solo_habiles: f.has("e_hab"), dias_por_grupo: Object.fromEntries(Object.keys(GL).map(g => [g, +f.get("e_" + g)]))}};
+        await api("/api/reclamables/config", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+        go("reclamos");
+      };
     };
     draw();
   },
