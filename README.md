@@ -22,6 +22,8 @@ Funciona en tres sitios con la misma lógica:
 - **Mejores horas y días**: tasa de entrega según la franja y el día en que entró el pedido, mapa de calor de pedidos por hora y consejos de pauta y confirmación.
 - **Clientes que repiten**: con clave anónima (sin teléfono): recompras, pidió de nuevo tras cancelar, duplicados y quién regresa pedidos, más el historial del comprador en Dropi (get_customer_fingerprint_profile).
 - **Aviso de stock en Telegram**: el bot manda un mensaje cuando un producto pasa a bajo, crítico o agotado.
+- **Catálogo de Dropi**: productos con stock por categoría, palabra y rango de costo, con el precio mínimo de venta para no perder (tasa de entrega del producto o de la cuenta, envío y devolución cotizados) y cuánto te deja a tu precio.
+- **Resumen diario en Telegram**: a las 8 AM (hora de México; `DROPI_MAX_RESUMEN_HORA`, `DROPI_MAX_TZ`) llega qué confirmar, qué está fuera de plazo, qué reclamar, cobro esperado, avisos de stock y un consejo. También con /hoy y en la pantalla de Inicio.
 - **Estado de cada pedido**: sale del MCP (list_orders filtrando por department_id), no de una tabla propia.
 - **Duplicados**: mismo comprador en menos de 48 h (clave anónima, nunca el teléfono).
 - **Impacto**: línea base observada y escenarios conservador / medio / alto con la fórmula visible.

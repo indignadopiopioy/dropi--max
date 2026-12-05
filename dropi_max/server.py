@@ -112,6 +112,18 @@ def api_clientes():
     return P.clientes(ds())
 
 
+@app.get("/api/catalogo")
+def api_catalogo(categoria: str = "", texto: str = "", min_precio: float | None = None, max_precio: float | None = None):
+    from . import catalogo as C
+    return C.buscar(ds(), categoria, texto, min_precio, max_precio)
+
+
+@app.get("/api/resumen_diario")
+def api_resumen_diario():
+    from . import resumen_diario as RD
+    return {"texto": RD.texto(ds()), "hora": RD.hora_envio(), "zona": str(RD.zona())}
+
+
 @app.get("/api/paqueterias")
 def api_paqueterias():
     return N.paqueteria(ds())

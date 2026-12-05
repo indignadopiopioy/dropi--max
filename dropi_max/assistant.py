@@ -102,6 +102,28 @@ def _tools(ds: Dataset):
         return json.dumps(P.clientes(ds), ensure_ascii=False)
 
     @beta_tool
+    def catalogo_dropi(categoria: str = "", texto: str = "", min_precio: float = 0, max_precio: float = 0) -> str:
+        """Busca productos del catálogo de Dropi con stock, por categoría, palabra y rango de costo. Para cada uno da
+        costo, precio sugerido, stock y el precio mínimo de venta para no perder con tu tasa de entrega y el envío cotizado.
+
+        Args:
+            categoria: nombre exacto de la categoría de Dropi (vacío = todas).
+            texto: palabra del nombre del producto.
+            min_precio: costo mínimo (0 = sin mínimo).
+            max_precio: costo máximo (0 = sin máximo).
+        """
+        from . import catalogo as C
+        b = C.buscar(ds, categoria, texto, min_precio or None, max_precio or None)
+        b["productos"] = b["productos"][:25]
+        return json.dumps(b, ensure_ascii=False)
+
+    @beta_tool
+    def resumen_del_dia() -> str:
+        """Resumen del día: qué confirmar, qué está fuera de plazo, qué reclamar, cobro esperado, avisos de stock y consejo."""
+        from .resumen_diario import texto
+        return texto(ds)
+
+    @beta_tool
     def paqueteria_costo_entrega() -> str:
         """Por destino cotizado: costo de cada paquetería, su tasa de entrega y el costo real por pedido entregado."""
         from . import negocio as N
@@ -141,7 +163,7 @@ def _tools(ds: Dataset):
         return json.dumps(verify_completo(ds, cp, colonia, municipio), ensure_ascii=False)
 
     return [resumen, semaforo_pendientes, pedidos_parados, mapa_entregas, mejor_transportadora,
-            dinero_por_cobrar, ganancia_por_producto, stock_proveedor, mejores_horarios, clientes_que_repiten, paqueteria_costo_entrega, reclamables,
+            dinero_por_cobrar, ganancia_por_producto, stock_proveedor, catalogo_dropi, resumen_del_dia, mejores_horarios, clientes_que_repiten, paqueteria_costo_entrega, reclamables,
             duplicados, impacto, verificar_direccion]
 
 
@@ -204,7 +226,13 @@ def _ask_local(ds: Dataset, q: str) -> str:
         for r in rows[:10]:
             lines.append(f"{icon[r['level']]} {r['order_id']} · {r['city']} · {_money(r['total'])} → {r['action']}. {'; '.join(r['reasons'])}")
         return "\n".join(lines)
-    if any(k in t for k in ("hora", "horario", "qué día", "que dia", "mejor día", "mejor dia", "franja")):
+    if any(k in t for k in ("resumen del día", "resumen del dia", "qué hago hoy", "que hago hoy", "buenos días", "buenos dias")):
+        from .resumen_diario import texto
+        return texto(ds)
+    if any(k in t for k in ("catálogo", "catalogo", "categoría", "categoria", "qué vender", "que vender", "precio mínimo", "precio minimo")):
+        from . import catalogo as C
+        return C.resumen_texto(ds)
+    if any(k in t for k in ("horas", "horario", "a qué hora", "a que hora", "qué día", "que dia", "mejor día", "mejor dia", "franja")):
         from . import patrones as P
         return P.resumen_horarios(ds)
     if any(k in t for k in ("cliente", "recompr", "repite", "repiten")):

@@ -14,12 +14,13 @@ api("/api/cuentas").then(cs => {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let chatHistory = [];
 
-const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", stock: "Stock y proveedores", horarios: "Mejores horas y días", clientes: "Clientes que repiten", paqueterias: "Paquetería por costo y entrega"};
+const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", stock: "Stock y proveedores", horarios: "Mejores horas y días", catalogo: "Catálogo de Dropi", clientes: "Clientes que repiten", paqueterias: "Paquetería por costo y entrega"};
 document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 $("#reload").onclick = async () => { await api("/api/recargar", {method: "POST"}); go(current); };
 
 let current = "inicio";
 function go(v) {
+  v = v.split("?")[0];
   current = v;
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === v));
   $("#title").textContent = TITLES[v] || "Inicio";
@@ -46,9 +47,11 @@ const VIEWS = {
     const s = await header();
     const [sem, radar] = await Promise.all([api("/api/semaforo"), api("/api/radar")]);
     const maxc = Math.max(...s.groups.map(g => g.count));
+    api("/api/resumen_diario").then(r => { const el = $("#rd"); if (el) el.textContent = r.texto; });
     const red = sem.filter(r => r.level === "rojo").length, yel = sem.filter(r => r.level === "amarillo").length;
     view.innerHTML = `
       <p class="hello">¡Hola! 👋 Así va tu operación</p><p class="sub">${esc(s.notes)}</p>
+      <details class="card rd"><summary><b>☀️ Resumen del día</b> <span class="muted small">· el mismo que te llega por Telegram a las 8 AM</span></summary><pre id="rd" class="small">cargando…</pre></details>
       <div class="grid k4">
         <div class="card kpi"><div class="ico g">✓</div><div><div class="n">${s.delivery_rate ?? "—"} %</div><div class="l">Tasa de entrega (${s.delivered} de ${s.closed} cerrados)</div></div></div>
         <div class="card kpi"><div class="ico b">📦</div><div><div class="n">${s.open}</div><div class="l">Abiertos · ${money(s.open_money)}</div></div></div>
@@ -218,6 +221,31 @@ const VIEWS = {
           <p class="small"><b>Tipo de comprador:</b> ${chips(c.dropi.tipo_comprador)}</p>
           <p class="small"><b>Riesgo según Dropi:</b> ${chips(c.dropi.riesgo)}</p></div></div>
       <p class="muted small">${esc(c.nota)}</p>`;
+  },
+
+  async catalogo() {
+    await header();
+    const q = new URLSearchParams(location.hash.split("?")[1] || "");
+    const c = await api("/api/catalogo?" + q.toString());
+    const gan = (r, p) => { const t = (r.tasa_usada || 0) / 100; return t ? t * (p - r.costo - c.envio) - (1 - t) * c.retorno : null; };
+    view.innerHTML = `<p class="sub">Productos de Dropi con stock y <b>el precio mínimo al que tienes que vender para no perder</b>, con tu tasa de entrega (${c.tasa ?? "—"} %), envío ${money(c.envio)} y devolución ${money(c.retorno)}. Escribe tu precio y ve cuánto te deja por pedido enviado.</p>
+      <div class="card"><form class="addr" id="fcat">
+        ${c.categorias ? `<select name="categoria"><option value="">Todas las categorías</option>${c.categorias.map(x => `<option ${q.get("categoria") === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : `<input name="categoria" placeholder="Categoría (exacta)" value="${esc(q.get("categoria") || "")}">`}
+        <input name="texto" placeholder="Palabra (ej. lavadora)" value="${esc(q.get("texto") || "")}">
+        <input name="min_precio" type="number" placeholder="Costo desde" value="${esc(q.get("min_precio") || "")}" style="max-width:130px">
+        <input name="max_precio" type="number" placeholder="hasta" value="${esc(q.get("max_precio") || "")}" style="max-width:110px">
+        <button class="btn">Buscar</button></form></div>
+      <div class="card"><table class="tbl"><thead><tr><th>Producto</th><th>Costo Dropi</th><th>Sugerido</th><th>Stock</th><th>Precio mínimo</th><th>Si lo vendes a…</th></tr></thead><tbody>
+      ${c.productos.map((r, i) => `<tr><td><b>${esc(r.nombre)}</b> ${r.ya_lo_vendes ? '<span class="tag verde">Ya lo vendes</span>' : ""}<div class="muted small">ID ${esc(r.id)} · ${esc(r.categorias.slice(0, 3).join(", "))}</div></td>
+        <td>${money(r.costo)}</td><td>${r.precio_sugerido ? money(r.precio_sugerido) : "—"}</td>
+        <td>${r.stock < 20 ? `<span class="tag rojo">${r.stock}</span>` : r.stock}</td>
+        <td><b>${r.precio_minimo != null ? money(r.precio_minimo) : "—"}</b><div class="muted small">entrega ${r.tasa_usada ?? "—"} % de ${esc(r.tasa_origen)}</div></td>
+        <td><input class="pv" data-i="${i}" type="number" value="${r.tu_precio ?? Math.round((r.precio_minimo || r.costo) * 1.5 / 10) * 10}" style="width:90px;padding:6px 8px"> <span class="gv" id="gv${i}"></span></td></tr>`).join("") || "<tr><td colspan=6 class='muted'>Sin productos con stock para ese filtro.</td></tr>"}
+      </tbody></table></div>
+      <p class="muted small">${esc(c.nota)} Fuente: ${esc(c.fuente)}.</p>`;
+    const upd = el => { const r = c.productos[+el.dataset.i], g = gan(r, +el.value); $("#gv" + el.dataset.i).innerHTML = g == null ? "" : `<b class="${g < 0 ? "neg" : ""}">${g < 0 ? "pierdes " + money(-g) : "≈ " + money(g)}</b><span class="muted small"> por pedido</span>`; };
+    view.querySelectorAll(".pv").forEach(el => { upd(el); el.oninput = () => upd(el); });
+    $("#fcat").onsubmit = e => { e.preventDefault(); const p = new URLSearchParams([...new FormData(e.target)].filter(([, v]) => v)); location.hash = "catalogo?" + p; go("catalogo"); };
   },
 
   async paqueterias() {

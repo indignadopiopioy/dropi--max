@@ -71,6 +71,20 @@ def dropimax_clientes_que_repiten() -> str:
     return _j(P.clientes(ds()))
 
 
+@server.tool(description="Catálogo de Dropi con stock por categoría, palabra y rango de costo, con precio mínimo de venta para no perder según tu tasa de entrega y el envío cotizado.")
+def dropimax_catalogo(categoria: str = "", texto: str = "", min_precio: float = 0, max_precio: float = 0) -> str:
+    from . import catalogo as C
+    b = C.buscar(ds(), categoria, texto, min_precio or None, max_precio or None)
+    b["productos"] = b["productos"][:40]
+    return _j(b)
+
+
+@server.tool(description="Resumen del día: qué confirmar, qué está fuera de plazo, qué reclamar, cobro esperado, avisos de stock y consejo de horario.")
+def dropimax_resumen_del_dia() -> str:
+    from .resumen_diario import texto
+    return texto(ds())
+
+
 @server.tool(description="Paquetería por costo y entrega: costo cotizado por destino y costo real por pedido entregado (incluye devoluciones).")
 def dropimax_paqueteria_costo_entrega() -> str:
     from . import negocio as N

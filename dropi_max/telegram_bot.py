@@ -21,7 +21,7 @@ from .data import load_dataset
 log = logging.getLogger("dropi_max.bot")
 ALLOWED = {int(x) for x in os.environ.get("TELEGRAM_ALLOWED_IDS", "").split(",") if x.strip()}
 REFRESH_MIN = int(os.environ.get("DROPI_MAX_REFRESH_MIN", "15"))
-STATE = {"ds": None, "panels": {}, "last": None, "cuenta": None}
+STATE = {"ds": None, "panels": {}, "last": None, "cuenta": None, "chats": set()}
 
 
 def ds():
@@ -88,6 +88,7 @@ async def guard(update: Update) -> bool:
     if not allowed(update):
         await update.effective_message.reply_text("No autorizado.")
         return False
+    STATE["chats"].add(update.effective_chat.id)  # recibe el resumen diario
     return True
 
 
@@ -95,7 +96,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not await guard(update):
         return
     await update.message.reply_text(
-        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /cobro · /productos · /stock · /horarios · /clientes · /paqueterias · /impacto · /cuenta\n"
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /hoy · /cobro · /productos · /stock · /catalogo · /horarios · /clientes · /paqueterias · /impacto · /cuenta\n"
         "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
     )
 
@@ -177,7 +178,42 @@ async def _avisar_stock(app: Application):
         await app.bot.send_message(chat_id, "📦 Aviso de stock\n" + txt + "\n(Solo aviso: DROPI MAX no hace pedidos.)")
 
 
+async def hoy(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if not await guard(update):
+        return
+    from .resumen_diario import texto
+    await update.message.reply_text(texto(ds())[:4000])
+
+
+async def catalogo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """/catalogo [palabra]: productos de Dropi con stock y el precio mínimo para no perder."""
+    if not await guard(update):
+        return
+    from .catalogo import resumen_texto
+    await update.message.reply_text(resumen_texto(ds(), texto=" ".join(ctx.args))[:4000])
+
+
+async def resumen_diario_loop(app: Application):
+    """Todos los días a DROPI_MAX_RESUMEN_HORA (8 AM hora de México por defecto) manda el resumen del día."""
+    from .resumen_diario import segundos_hasta_envio, texto
+    while True:
+        await asyncio.sleep(segundos_hasta_envio())
+        try:
+            STATE["ds"] = await asyncio.to_thread(load_dataset, STATE["cuenta"])
+            msg = texto(ds())[:4000]
+        except Exception as exc:  # noqa: BLE001
+            log.warning("resumen diario no generado: %s", exc)
+            continue
+        for chat_id in set(STATE["chats"]) | set(STATE["panels"]) | set(ALLOWED):
+            try:
+                await app.bot.send_message(chat_id, msg)
+            except Exception as exc:  # noqa: BLE001 - el usuario aún no abrió chat con el bot
+                log.info("no se pudo enviar el resumen a %s: %s", chat_id, exc)
+        await asyncio.sleep(60)
+
+
 async def post_init(app: Application):
+    asyncio.create_task(resumen_diario_loop(app))
     STATE["last"] = _snapshot_keys()
     asyncio.create_task(refresher(app))
 
@@ -195,6 +231,8 @@ def main():
     app.add_handler(CommandHandler("cobro", _reply("dinero por cobrar")))
     app.add_handler(CommandHandler("productos", _reply("ganancia por producto")))
     app.add_handler(CommandHandler("stock", _reply("stock del proveedor")))
+    app.add_handler(CommandHandler("hoy", hoy))
+    app.add_handler(CommandHandler("catalogo", catalogo))
     app.add_handler(CommandHandler("horarios", _reply("mejores horarios")))
     app.add_handler(CommandHandler("clientes", _reply("clientes que repiten")))
     app.add_handler(CommandHandler("paqueterias", _reply("cotizar paqueterías")))

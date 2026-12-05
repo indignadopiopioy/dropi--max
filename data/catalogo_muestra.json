@@ -1,0 +1,598 @@
+{
+ "_fuente": "list_products(get_stock=true) del MCP de Dropi, cuenta México, 2026-12-05. Muestra de 48 productos de 8 búsquedas para la demo sin conexión; en vivo la app lee el catálogo por categoría.",
+ "moneda": "MXN",
+ "productos": [
+  {
+   "id": "60450",
+   "nombre": "Lavadora Portátil Plegable TurboWash",
+   "costo": 389.0,
+   "precio_sugerido": 649.0,
+   "stock": 18,
+   "proveedor": 103184,
+   "categorias": [
+    "Aseo",
+    "Cuidado Personal",
+    "HOGAR",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "37891",
+   "nombre": "Mini Lavadora Recargable Inalambrica",
+   "costo": 240.0,
+   "precio_sugerido": 699.0,
+   "stock": 83,
+   "proveedor": 3243,
+   "categorias": [
+    "COCINA",
+    "Gadgets",
+    "HOGAR",
+    "Herramientas",
+    "Otro",
+    "Salud"
+   ]
+  },
+  {
+   "id": "75739",
+   "nombre": "MINI LAVADORA PORTATIL RECARGABLE",
+   "costo": 250.0,
+   "precio_sugerido": 250.0,
+   "stock": 200,
+   "proveedor": 95059,
+   "categorias": [
+    "Aseo"
+   ]
+  },
+  {
+   "id": "43337",
+   "nombre": "Hidro lavadora con Mini Aspi",
+   "costo": 460.0,
+   "precio_sugerido": 1100.0,
+   "stock": 2,
+   "proveedor": 34142,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "40857",
+   "nombre": "Mini lavadora recargable inalambrica 1L",
+   "costo": 250.0,
+   "precio_sugerido": 270.0,
+   "stock": 100,
+   "proveedor": 79248,
+   "categorias": [
+    "Aseo",
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "30432",
+   "nombre": "Combo Hidrolavadora  + Cepillo Eléctrico",
+   "costo": 550.0,
+   "precio_sugerido": 850.0,
+   "stock": 67,
+   "proveedor": 85958,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "36570",
+   "nombre": "Flexit Base Movil Para Lavadora",
+   "costo": 250.0,
+   "precio_sugerido": 700.0,
+   "stock": 300,
+   "proveedor": 85958,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "24233",
+   "nombre": "Kit Hidrolavadora + Aspiradora De Carro",
+   "costo": 449.0,
+   "precio_sugerido": 899.0,
+   "stock": 14,
+   "proveedor": 3243,
+   "categorias": [
+    "Cuidado Personal",
+    "HOGAR",
+    "Herramientas",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "98542",
+   "nombre": "Kit Completo Hidrolavadora + Aspiradora",
+   "costo": 649.0,
+   "precio_sugerido": 1985.0,
+   "stock": 99,
+   "proveedor": 165345,
+   "categorias": [
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "26582",
+   "nombre": "VoltWash Air® HIDROLAVADORA PORTATIL",
+   "costo": 456.0,
+   "precio_sugerido": 556.0,
+   "stock": 136,
+   "proveedor": 68024,
+   "categorias": [
+    "HOGAR",
+    "Herramientas"
+   ]
+  },
+  {
+   "id": "29254",
+   "nombre": "Hidrolavadora Inalambrica 48V 2 Baterias",
+   "costo": 611.0,
+   "precio_sugerido": 1000.0,
+   "stock": 390,
+   "proveedor": 85958,
+   "categorias": [
+    "Aseo",
+    "Herramientas",
+    "Tecnologia",
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "66665",
+   "nombre": "Hidrolavadora 48v con 2 Baterias",
+   "costo": 499.0,
+   "precio_sugerido": 899.0,
+   "stock": 380,
+   "proveedor": 165345,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "69370",
+   "nombre": "Hidrolavadora Inalámbrica Portátil",
+   "costo": 499.0,
+   "precio_sugerido": 510.0,
+   "stock": 999,
+   "proveedor": 6584,
+   "categorias": [
+    "HOGAR",
+    "Herramientas",
+    "Otro"
+   ]
+  },
+  {
+   "id": "22717",
+   "nombre": "Base Para Lavadora ¡Mueve tu lavadora!",
+   "costo": 185.0,
+   "precio_sugerido": 499.0,
+   "stock": 47,
+   "proveedor": 3243,
+   "categorias": [
+    "Bienestar",
+    "HOGAR",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "73302",
+   "nombre": "Mini Lavadora Portatil Para Ropa Interio",
+   "costo": 224.0,
+   "precio_sugerido": 399.0,
+   "stock": 552,
+   "proveedor": 68024,
+   "categorias": [
+    "Bienestar",
+    "HOGAR",
+    "Natural Home",
+    "Salud",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "10730",
+   "nombre": "MINI LAVADORA PLEGABLE PORTAITL",
+   "costo": 390.0,
+   "precio_sugerido": 725.0,
+   "stock": 9,
+   "proveedor": 3926,
+   "categorias": [
+    "Aseo",
+    "Bebé",
+    "HOGAR",
+    "Herramientas"
+   ]
+  },
+  {
+   "id": "38853",
+   "nombre": "ORGANIZADOR DE LAVADORA",
+   "costo": 379.0,
+   "precio_sugerido": 390.0,
+   "stock": 3318,
+   "proveedor": 6584,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "47457",
+   "nombre": "HIDROLAVADORA + MINI ASPIRADORA",
+   "costo": 469.0,
+   "precio_sugerido": 1199.0,
+   "stock": 21,
+   "proveedor": 133606,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "23697",
+   "nombre": "Pistola PRO Hidrolavadora Coche Inalambr",
+   "costo": 360.0,
+   "precio_sugerido": 599.0,
+   "stock": 103,
+   "proveedor": 3243,
+   "categorias": [
+    "Gadgets",
+    "Herramientas",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "98541",
+   "nombre": "Kit Hidrolavadora 48V + 2 Esponjas",
+   "costo": 579.0,
+   "precio_sugerido": 1699.0,
+   "stock": 100,
+   "proveedor": 165345,
+   "categorias": [
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "25446",
+   "nombre": "Kit Hidrolavadora 2 baterias+ Aspiradora",
+   "costo": 499.0,
+   "precio_sugerido": 899.0,
+   "stock": 36,
+   "proveedor": 3243,
+   "categorias": [
+    "Gadgets",
+    "HOGAR",
+    "Herramientas",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "22088",
+   "nombre": "HIDROLAVADORA CON ESTUCHE 48V 1 BATERIA",
+   "costo": 379.0,
+   "precio_sugerido": 700.0,
+   "stock": 67,
+   "proveedor": 1691,
+   "categorias": [
+    "Herramientas"
+   ]
+  },
+  {
+   "id": "17774",
+   "nombre": "Lavadora Portatil con Centrifugado",
+   "costo": 329.0,
+   "precio_sugerido": 699.0,
+   "stock": 1,
+   "proveedor": 10602,
+   "categorias": [
+    "Aseo",
+    "Camping",
+    "HOGAR",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "38855",
+   "nombre": "HIDROLAVADORA",
+   "costo": 499.0,
+   "precio_sugerido": 510.0,
+   "stock": 635,
+   "proveedor": 6584,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "42212",
+   "nombre": "Kit Pastillas Limpieza Lavadora 12 pcs",
+   "costo": 75.0,
+   "precio_sugerido": 316.0,
+   "stock": 4664,
+   "proveedor": 3243,
+   "categorias": [
+    "Aseo",
+    "COCINA",
+    "HOGAR",
+    "Otro"
+   ]
+  },
+  {
+   "id": "46972",
+   "nombre": "Calentador Biberon Recargable Portatil",
+   "costo": 370.0,
+   "precio_sugerido": 690.0,
+   "stock": 106,
+   "proveedor": 3243,
+   "categorias": [
+    "Cuidado Personal",
+    "Gadgets",
+    "Otro",
+    "Salud"
+   ]
+  },
+  {
+   "id": "39349",
+   "nombre": "Mini Calentador Aire Portatil Hogar",
+   "costo": 520.0,
+   "precio_sugerido": 600.0,
+   "stock": 1,
+   "proveedor": 3243,
+   "categorias": [
+    "COCINA",
+    "Cuidado Personal",
+    "Gadgets",
+    "HOGAR",
+    "Otro",
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "25814",
+   "nombre": "Calentador de Paso 12L Shorbull",
+   "costo": 2200.0,
+   "precio_sugerido": 2599.0,
+   "stock": 5,
+   "proveedor": 41092,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "35282",
+   "nombre": "Calentador vertical",
+   "costo": 625.0,
+   "precio_sugerido": 700.0,
+   "stock": 91,
+   "proveedor": 100155,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "36897",
+   "nombre": "Grifo Calentador Agua Caliente 110V",
+   "costo": 350.0,
+   "precio_sugerido": 999.0,
+   "stock": 13,
+   "proveedor": 3243,
+   "categorias": [
+    "COCINA",
+    "Gadgets",
+    "HOGAR",
+    "Herramientas",
+    "Otro"
+   ]
+  },
+  {
+   "id": "25815",
+   "nombre": "Calentador de Paso 8L Shorbull",
+   "costo": 1900.0,
+   "precio_sugerido": 1999.0,
+   "stock": 10,
+   "proveedor": 41092,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "90324",
+   "nombre": "Calentador de agua Electrico 3500W",
+   "costo": 480.0,
+   "precio_sugerido": 500.0,
+   "stock": 76,
+   "proveedor": 79248,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "40047",
+   "nombre": "Hervidor Eléctrico Calentador De Agua",
+   "costo": 185.0,
+   "precio_sugerido": 300.0,
+   "stock": 99,
+   "proveedor": 103488,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "36636",
+   "nombre": "Taza Con Base Calentadora",
+   "costo": 174.0,
+   "precio_sugerido": 500.0,
+   "stock": 181,
+   "proveedor": 85958,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "22215",
+   "nombre": "Camara Espejo Retrovisor con Pantalla",
+   "costo": 349.0,
+   "precio_sugerido": 530.0,
+   "stock": 359,
+   "proveedor": 1691,
+   "categorias": [
+    "Tecnologia",
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "31887",
+   "nombre": "Camara  Espejo Retrovisor y  Camara",
+   "costo": 330.0,
+   "precio_sugerido": 350.0,
+   "stock": 9,
+   "proveedor": 93650,
+   "categorias": [
+    "Herramientas",
+    "Otro",
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "43927",
+   "nombre": "Camara Espejo Retrovisor Frente Trasera",
+   "costo": 329.0,
+   "precio_sugerido": 799.0,
+   "stock": 1,
+   "proveedor": 133606,
+   "categorias": [
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "24524",
+   "nombre": "Camara Espejo Retrovisor Y Camara Revers",
+   "costo": 325.0,
+   "precio_sugerido": 699.0,
+   "stock": 555,
+   "proveedor": 3243,
+   "categorias": [
+    "Gadgets",
+    "Herramientas",
+    "Tecnologia",
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "32706",
+   "nombre": "Asiento de Gel/Silicon Con Funda",
+   "costo": 140.0,
+   "precio_sugerido": 160.0,
+   "stock": 100,
+   "proveedor": 79248,
+   "categorias": [
+    "Bienestar",
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "34621",
+   "nombre": "ASIENTO DE GEL CON CUBIERTA DE TELA",
+   "costo": 140.0,
+   "precio_sugerido": 160.0,
+   "stock": 19,
+   "proveedor": 95059,
+   "categorias": [
+    "Vehículos"
+   ]
+  },
+  {
+   "id": "43167",
+   "nombre": "Car Scratch Pasta Reparadora de coches",
+   "costo": 99.0,
+   "precio_sugerido": 250.0,
+   "stock": 253,
+   "proveedor": 1691,
+   "categorias": [
+    "Tecnologia"
+   ]
+  },
+  {
+   "id": "99927",
+   "nombre": "CARDO MARIANO",
+   "costo": 240.0,
+   "precio_sugerido": 250.0,
+   "stock": 875,
+   "proveedor": 100155,
+   "categorias": [
+    "Salud"
+   ]
+  },
+  {
+   "id": "99399",
+   "nombre": "Acido Urico Puro",
+   "costo": 240.0,
+   "precio_sugerido": 250.0,
+   "stock": 1355,
+   "proveedor": 100155,
+   "categorias": [
+    "Salud"
+   ]
+  },
+  {
+   "id": "96429",
+   "nombre": "Acido Urico Eu Natural Purge 60CAP",
+   "costo": 240.0,
+   "precio_sugerido": 240.0,
+   "stock": 103,
+   "proveedor": 215774,
+   "categorias": [
+    "HOGAR",
+    "Natural Home",
+    "Salud"
+   ]
+  },
+  {
+   "id": "35214",
+   "nombre": "SECADORA DE ROPA PORTATIL",
+   "costo": 400.0,
+   "precio_sugerido": 600.0,
+   "stock": 51,
+   "proveedor": 100155,
+   "categorias": [
+    "HOGAR"
+   ]
+  },
+  {
+   "id": "35122",
+   "nombre": "Cepillo secadora 5 en 1",
+   "costo": 255.0,
+   "precio_sugerido": 450.0,
+   "stock": 111,
+   "proveedor": 103488,
+   "categorias": [
+    "Belleza"
+   ]
+  },
+  {
+   "id": "42705",
+   "nombre": "SECADORA SONAR 12 IN 1",
+   "costo": 350.0,
+   "precio_sugerido": 390.0,
+   "stock": 100,
+   "proveedor": 95059,
+   "categorias": [
+    "Belleza"
+   ]
+  },
+  {
+   "id": "57753",
+   "nombre": "Secadora de calzado portátil",
+   "costo": 199.0,
+   "precio_sugerido": 499.0,
+   "stock": 102,
+   "proveedor": 133325,
+   "categorias": [
+    "Belleza",
+    "Cuidado Personal",
+    "Deportes",
+    "HOGAR",
+    "Salud",
+    "Tecnologia"
+   ]
+  }
+ ]
+}

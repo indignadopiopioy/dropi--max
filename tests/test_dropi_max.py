@@ -205,3 +205,21 @@ def test_horarios_y_clientes():
     assert c["repiten"] == 10 and c["tipos"]["Pidió de nuevo tras cancelar"] == 9
     texto = str(c)
     assert not any(ch.isdigit() and len(ch) == 10 for ch in texto.split())  # sin teléfonos
+
+
+def test_catalogo_y_resumen_diario():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from dropi_max.data import load_dataset
+    from dropi_max import catalogo as C, resumen_diario as RD
+    d = load_dataset("mx")
+    b = C.buscar(d, "Vehículos")
+    assert b["productos"] and all("Vehículos" in r["categorias"] and r["stock"] >= 1 for r in b["productos"])
+    r = next(x for x in C.buscar(d, texto="TurboWash")["productos"])
+    t = r["tasa_usada"] / 100  # a precio mínimo la ganancia esperada es ~0
+    assert abs(t * (r["precio_minimo"] - r["costo"] - b["envio"]) - (1 - t) * b["retorno"]) < 2
+    txt = RD.texto(d)
+    assert "Confirmar hoy" in txt and "Cobro esperado" in txt
+    tz = ZoneInfo("America/Mexico_City")
+    assert RD.segundos_hasta_envio(datetime(2026, 12, 5, 7, 0, tzinfo=tz)) == 3600
+    assert RD.segundos_hasta_envio(datetime(2026, 12, 5, 9, 0, tzinfo=tz)) == 23 * 3600
