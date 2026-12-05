@@ -88,6 +88,20 @@ def _tools(ds: Dataset):
         return json.dumps(P.stock(ds), ensure_ascii=False)
 
     @beta_tool
+    def mejores_horarios() -> str:
+        """Tasa de entrega según la franja del día (madrugada, mañana, tarde, noche) y el día de la semana en que entró
+        el pedido, horas pico de pedidos y consejos de pauta y de cuándo confirmar."""
+        from . import patrones as P
+        return json.dumps(P.horarios(ds), ensure_ascii=False)
+
+    @beta_tool
+    def clientes_que_repiten() -> str:
+        """Compradores con más de un pedido (clave anónima, sin teléfono): recompra, pidió de nuevo tras cancelar,
+        posible duplicado o regresa pedidos, con la acción sugerida; y el historial del comprador en Dropi."""
+        from . import patrones as P
+        return json.dumps(P.clientes(ds), ensure_ascii=False)
+
+    @beta_tool
     def paqueteria_costo_entrega() -> str:
         """Por destino cotizado: costo de cada paquetería, su tasa de entrega y el costo real por pedido entregado."""
         from . import negocio as N
@@ -127,7 +141,7 @@ def _tools(ds: Dataset):
         return json.dumps(verify_completo(ds, cp, colonia, municipio), ensure_ascii=False)
 
     return [resumen, semaforo_pendientes, pedidos_parados, mapa_entregas, mejor_transportadora,
-            dinero_por_cobrar, ganancia_por_producto, stock_proveedor, paqueteria_costo_entrega, reclamables,
+            dinero_por_cobrar, ganancia_por_producto, stock_proveedor, mejores_horarios, clientes_que_repiten, paqueteria_costo_entrega, reclamables,
             duplicados, impacto, verificar_direccion]
 
 
@@ -190,6 +204,12 @@ def _ask_local(ds: Dataset, q: str) -> str:
         for r in rows[:10]:
             lines.append(f"{icon[r['level']]} {r['order_id']} · {r['city']} · {_money(r['total'])} → {r['action']}. {'; '.join(r['reasons'])}")
         return "\n".join(lines)
+    if any(k in t for k in ("hora", "horario", "qué día", "que dia", "mejor día", "mejor dia", "franja")):
+        from . import patrones as P
+        return P.resumen_horarios(ds)
+    if any(k in t for k in ("cliente", "recompr", "repite", "repiten")):
+        from . import patrones as P
+        return P.resumen_clientes(ds)
     if any(k in t for k in ("stock", "agot", "alterno", "inventario", "días de venta", "dias de venta")):
         from . import proveedores as P
         return P.resumen_texto(ds)

@@ -100,6 +100,18 @@ def api_alternos_save(body: dict):
     return P.guardar_alternos(ds(), body)
 
 
+@app.get("/api/horarios")
+def api_horarios():
+    from . import patrones as P
+    return P.horarios(ds())
+
+
+@app.get("/api/clientes")
+def api_clientes():
+    from . import patrones as P
+    return P.clientes(ds())
+
+
 @app.get("/api/paqueterias")
 def api_paqueterias():
     return N.paqueteria(ds())

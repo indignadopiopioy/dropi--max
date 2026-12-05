@@ -95,7 +95,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not await guard(update):
         return
     await update.message.reply_text(
-        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /cobro · /productos · /stock · /paqueterias · /impacto · /cuenta\n"
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /cobro · /productos · /stock · /horarios · /clientes · /paqueterias · /impacto · /cuenta\n"
         "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
     )
 
@@ -145,6 +145,7 @@ async def refresher(app: Application):
         STATE["ds"] = await asyncio.to_thread(load_dataset, STATE["cuenta"])
         after = _snapshot_keys()
         STATE["last"] = after
+        await _avisar_stock(app)
         new = [k for k in after if k not in before]
         changed = [k for k in after if k in before and after[k] != before[k]]
         for chat_id, msg_id in list(STATE["panels"].items()):
@@ -156,6 +157,24 @@ async def refresher(app: Application):
                 lines = [f"🆕 {len(new)} pedidos nuevos"] if new else []
                 lines += [f"🔄 {k}: {before[k]} → {after[k]}" for k in changed[:10]]
                 await app.bot.send_message(chat_id, "\n".join(lines))
+
+
+async def _avisar_stock(app: Application):
+    """Manda un mensaje solo cuando aparece un aviso de stock nuevo o empeora (bajo → crítico → agotado)."""
+    from .proveedores import stock
+    try:
+        avisos = {a["id"]: a for a in stock(ds())["avisos"]}
+    except Exception as exc:  # noqa: BLE001
+        log.info("stock no disponible: %s", exc)
+        return
+    prev = STATE.setdefault("stock_avisos", {})
+    nuevos = [a for pid, a in avisos.items() if prev.get(pid) != a["nivel"]]
+    STATE["stock_avisos"] = {pid: a["nivel"] for pid, a in avisos.items()}
+    if not nuevos:
+        return
+    txt = "\n".join(("⛔ " if a["nivel"] == "agotado" else "⚠️ ") + a["texto"] for a in nuevos)
+    for chat_id in list(STATE["panels"]):
+        await app.bot.send_message(chat_id, "📦 Aviso de stock\n" + txt + "\n(Solo aviso: DROPI MAX no hace pedidos.)")
 
 
 async def post_init(app: Application):
@@ -176,6 +195,8 @@ def main():
     app.add_handler(CommandHandler("cobro", _reply("dinero por cobrar")))
     app.add_handler(CommandHandler("productos", _reply("ganancia por producto")))
     app.add_handler(CommandHandler("stock", _reply("stock del proveedor")))
+    app.add_handler(CommandHandler("horarios", _reply("mejores horarios")))
+    app.add_handler(CommandHandler("clientes", _reply("clientes que repiten")))
     app.add_handler(CommandHandler("paqueterias", _reply("cotizar paqueterías")))
     app.add_handler(CommandHandler("reclamables", _reply("reclamables")))
     app.add_handler(CommandHandler("duplicados", _reply("duplicados")))

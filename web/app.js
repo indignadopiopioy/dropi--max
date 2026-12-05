@@ -14,7 +14,7 @@ api("/api/cuentas").then(cs => {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let chatHistory = [];
 
-const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", stock: "Stock y proveedores", paqueterias: "Paquetería por costo y entrega"};
+const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", stock: "Stock y proveedores", horarios: "Mejores horas y días", clientes: "Clientes que repiten", paqueterias: "Paquetería por costo y entrega"};
 document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 $("#reload").onclick = async () => { await api("/api/recargar", {method: "POST"}); go(current); };
 
@@ -175,6 +175,49 @@ const VIEWS = {
       data[a.m] = data[a.m].filter(x => x.id !== a.id);
       save(data);
     });
+  },
+
+  async horarios() {
+    await header();
+    const h = await api("/api/horarios");
+    const bars = rows => rows.map(r => `<div class="bar"><span class="lab wide">${esc(r.nombre)} <span class="muted">· ${r.cerrados} cerrados</span></span>
+      <span class="track"><span class="fill ${r.tasa != null && r.tasa < h.base - 5 ? "warn" : ""}" style="width:${r.tasa ?? 0}%;opacity:${r.confiable ? 1 : .45}"></span></span>
+      <span class="val wide">${r.tasa != null ? r.tasa + " %" : "—"}${r.confiable ? "" : ' <small class="muted">pocos datos</small>'}</span></div>`).join("");
+    const max = Math.max(1, ...h.mapa.flat());
+    const D = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    view.innerHTML = `<p class="sub">¿A qué hora y qué día entran los pedidos que <b>sí se entregan</b>? Promedio de tu cuenta: <b>${h.base} %</b> de ${h.cerrados} cerrados. Sirve para programar la pauta y la hora de confirmar.</p>
+      ${h.consejos.map(c => `<div class="tip" style="margin-bottom:8px">💡 ${esc(c)}</div>`).join("")}
+      <div class="grid two" style="margin-top:12px"><div class="card"><h3><span class="ic">◷</span>Por franja del día</h3>${bars(h.franjas)}</div>
+        <div class="card"><h3><span class="ic">▦</span>Por día de la semana</h3>${bars(h.dias)}</div></div>
+      <div class="card"><h3><span class="ic">▤</span>Cuándo entran tus pedidos (todos)</h3>
+        <div class="heat"><div></div>${Array.from({length: 24}, (_, i) => `<div class="hh">${i % 3 === 0 ? i : ""}</div>`).join("")}
+        ${h.mapa.map((row, d) => `<div class="hd">${D[d]}</div>` + row.map((n, i) => `<div class="hc" title="${D[d]} ${i}:00 · ${n} pedidos" style="background:rgba(255,119,0,${n ? .12 + .88 * n / max : 0})">${n || ""}</div>`).join("")).join("")}</div></div>
+      <p class="muted small">${esc(h.nota)}</p>`;
+  },
+
+  async clientes() {
+    await header();
+    const c = await api("/api/clientes");
+    const T = {"Recompra": "verde", "Regresa pedidos": "rojo", "Pidió de nuevo tras cancelar": "amarillo", "Posible duplicado": "amarillo", "Mixto": "n"};
+    const chips = o => Object.entries(o).map(([k, v]) => `<span class="tag n">${esc(k)} · ${v}</span>`).join(" ") || '<span class="muted">—</span>';
+    view.innerHTML = `<p class="sub">Quién vuelve a comprar, quién pide dos veces y quién regresa pedidos. El comprador se reconoce con una <b>clave anónima</b>: nunca se muestra su teléfono ni su nombre.</p>
+      <div class="grid k4">
+        <div class="card kpi"><div class="ico">👥</div><div><div class="n">${c.compradores}</div><div class="l">Compradores</div></div></div>
+        <div class="card kpi"><div class="ico">↻</div><div><div class="n">${c.repiten}</div><div class="l">Con más de un pedido</div></div></div>
+        <div class="card kpi"><div class="ico">★</div><div><div class="n">${c.recompra}</div><div class="l">Recompras reales</div></div></div>
+        <div class="card kpi"><div class="ico">⛔</div><div><div class="n">${c.tipos["Regresa pedidos"] || 0}</div><div class="l">Regresan pedidos</div></div></div></div>
+      ${c.consejos.map(x => `<div class="tip" style="margin:10px 0 0">💡 ${esc(x)}</div>`).join("")}
+      <div class="grid two" style="margin-top:12px"><div class="card list"><h3><span class="ic">↻</span>Clientes con más de un pedido</h3>
+        ${c.clientes.map(r => `<div class="row"><div class="av dot-o">${r.pedidos}</div><div class="main">
+          <div class="t1">Cliente ${esc(r.clave)} · ${esc(r.ciudad)}</div>
+          <div class="t2">${r.entregados} entregados · ${r.devueltos} devueltos · ${r.cancelados} cancelados · en ${r.dias_entre} días</div>
+          <div class="t2">Pedidos ${r.pedidos_ids.map(esc).join(", ")}</div><div class="t2">👉 ${esc(r.accion)}</div></div>
+          <span class="tag ${T[r.tipo]}">${esc(r.tipo)}</span></div>`).join("") || "<p class='muted'>Nadie repite en este periodo.</p>"}</div>
+        <div class="card"><h3><span class="ic">◎</span>Historial del comprador en Dropi</h3>
+          <p class="small">De los pedidos por confirmar, Dropi tiene historial de <b>${c.dropi.con_historial}</b> de ${c.dropi.consultados} compradores (con todos los vendedores, no solo contigo).</p>
+          <p class="small"><b>Tipo de comprador:</b> ${chips(c.dropi.tipo_comprador)}</p>
+          <p class="small"><b>Riesgo según Dropi:</b> ${chips(c.dropi.riesgo)}</p></div></div>
+      <p class="muted small">${esc(c.nota)}</p>`;
   },
 
   async paqueterias() {

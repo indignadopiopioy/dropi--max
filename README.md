@@ -19,6 +19,9 @@ Funciona en tres sitios con la misma lógica:
 - **Mapa de entregas**: tasa de entrega por estado, transportadora y estado+transportadora, en mapa (Leaflet + OpenStreetMap).
 - **Direcciones**: primero el MCP de Dropi (search_cities: el municipio existe y el CP es de ese municipio; quote_shipping: qué paqueterías entregan en ese CP y a qué costo, con tu tasa de entrega en ese estado). Después, como apoyo: SEPOMEX (o el catálogo de cada país) confirma la colonia, agencia más cercana (Servientrega en Ecuador) y ubicación con Google Maps u OpenStreetMap. Solo se usan CP, colonia y municipio. El apoyo se puede apagar con `DROPI_MAX_FUENTES_EXTERNAS=0`.
 - **Stock y proveedores**: stock del proveedor (list_products, sumando variaciones), tus ventas por día (get_order, últimos 14 días), días de venta que te quedan, historial diario de stock y de costo (el costo se conserva aunque el producto se agote) y proveedores alternos por ID con aviso. Solo avisa: no hace pedidos.
+- **Mejores horas y días**: tasa de entrega según la franja y el día en que entró el pedido, mapa de calor de pedidos por hora y consejos de pauta y confirmación.
+- **Clientes que repiten**: con clave anónima (sin teléfono): recompras, pidió de nuevo tras cancelar, duplicados y quién regresa pedidos, más el historial del comprador en Dropi (get_customer_fingerprint_profile).
+- **Aviso de stock en Telegram**: el bot manda un mensaje cuando un producto pasa a bajo, crítico o agotado.
 - **Estado de cada pedido**: sale del MCP (list_orders filtrando por department_id), no de una tabla propia.
 - **Duplicados**: mismo comprador en menos de 48 h (clave anónima, nunca el teléfono).
 - **Impacto**: línea base observada y escenarios conservador / medio / alto con la fórmula visible.

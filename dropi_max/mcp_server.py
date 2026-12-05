@@ -59,6 +59,18 @@ def dropimax_stock_proveedor() -> str:
     return _j(P.stock(ds()))
 
 
+@server.tool(description="Mejores horas y días: tasa de entrega según la franja y el día en que entró el pedido, horas pico y consejos de pauta y confirmación.")
+def dropimax_mejores_horarios() -> str:
+    from . import patrones as P
+    return _j(P.horarios(ds()))
+
+
+@server.tool(description="Clientes que repiten (clave anónima, sin teléfono): recompras, pedidos repetidos tras cancelar, duplicados y quién regresa pedidos; más el historial del comprador en Dropi.")
+def dropimax_clientes_que_repiten() -> str:
+    from . import patrones as P
+    return _j(P.clientes(ds()))
+
+
 @server.tool(description="Paquetería por costo y entrega: costo cotizado por destino y costo real por pedido entregado (incluye devoluciones).")
 def dropimax_paqueteria_costo_entrega() -> str:
     from . import negocio as N

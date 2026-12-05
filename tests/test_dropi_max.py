@@ -192,3 +192,16 @@ def test_estado_sale_del_mcp():
     from dropi_max.data import load_dataset
     d = load_dataset("mx")
     assert all(o.state for o in d.orders)
+
+
+def test_horarios_y_clientes():
+    from dropi_max.data import load_dataset
+    from dropi_max import patrones as P
+    d = load_dataset("mx")
+    h = P.horarios(d)
+    assert sum(r["cerrados"] for r in h["franjas"]) == h["cerrados"] == sum(r["cerrados"] for r in h["dias"])
+    assert sum(map(sum, h["mapa"])) == len(d.orders)
+    c = P.clientes(d)
+    assert c["repiten"] == 10 and c["tipos"]["Pidió de nuevo tras cancelar"] == 9
+    texto = str(c)
+    assert not any(ch.isdigit() and len(ch) == 10 for ch in texto.split())  # sin teléfonos
