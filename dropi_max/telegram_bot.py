@@ -6,6 +6,7 @@ Solo lectura: no crea pedidos ni manda mensajes a clientes.
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 import os
 
@@ -54,6 +55,15 @@ def _recl(d) -> int:
     return R.reclamables(d)["total"]
 
 
+def _stock_alert(d) -> str:
+    from .proveedores import stock
+    try:
+        av = stock(d)["avisos"]
+    except Exception:  # noqa: BLE001
+        return ""
+    return "".join(f"📦 {html.escape(a['texto'])}\n" for a in av[:3])
+
+
 def panel_text() -> str:
     d = ds()
     s = A.summary(d)
@@ -68,6 +78,7 @@ def panel_text() -> str:
         f"🚚 En tránsito: {g.get('transito', 0)} · Última milla: {g.get('ultima_milla', 0)}\n"
         f"⚠️ Novedades: {g.get('novedad', 0)} · Fuera de plazo: {len(radar)}\n"
         f"📝 Reclamables: <b>{_recl(d)}</b>\n"
+        f"{_stock_alert(d)}"
         f"↩️ Devueltos: {g.get('devuelto', 0)} · Duplicados: {len(A.duplicates(d))}\n\n"
         f"Actualiza cada {REFRESH_MIN} min · datos al {s['as_of'].replace('T', ' ')}"
     )
@@ -84,7 +95,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not await guard(update):
         return
     await update.message.reply_text(
-        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /cobro · /productos · /paqueterias · /impacto · /cuenta\n"
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /cobro · /productos · /stock · /paqueterias · /impacto · /cuenta\n"
         "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
     )
 
@@ -164,6 +175,7 @@ def main():
     app.add_handler(CommandHandler("cuenta", cambiar_cuenta))
     app.add_handler(CommandHandler("cobro", _reply("dinero por cobrar")))
     app.add_handler(CommandHandler("productos", _reply("ganancia por producto")))
+    app.add_handler(CommandHandler("stock", _reply("stock del proveedor")))
     app.add_handler(CommandHandler("paqueterias", _reply("cotizar paqueterías")))
     app.add_handler(CommandHandler("reclamables", _reply("reclamables")))
     app.add_handler(CommandHandler("duplicados", _reply("duplicados")))

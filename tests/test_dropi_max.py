@@ -133,3 +133,62 @@ def test_negocio_muestra_real():
     assert lav["cerrados"] == 41 and lav["ganancia_neta"] is not None
     q = N.paqueteria(d)
     assert all(x["opciones"] for x in q["destinos"])
+
+
+def test_stock_dias_de_venta_y_alterno(tmp_path, monkeypatch):
+    """Stock con variaciones, historial de costo que sobrevive al producto y aviso de proveedor alterno."""
+    import asyncio, json
+    from datetime import datetime
+    from dropi_max import data as D, mcp_live, proveedores as P
+    from dropi_max.data import Dataset, Order
+    monkeypatch.setattr(D, "DATA_DIR", tmp_path)
+    (tmp_path / "proveedores_alternos.json").write_text(json.dumps({"alternos": {"17774": [{"id": "60450", "buscar": "Lavadora"}]}}))
+    ORDER = ('order_id: "{oid}"\nstatus: EN TRANSITO\ncustomer:\n  name: Persona Inventada\n  phone: "5500000000"\n'
+             'items[1]{{product_id,product_name,qty,unit_price,subtotal}}:\n  17774,Lavadora Portatil con Centrifugado,1,1099,1099\n')
+    PRODS = ('items[2]:\n  - id: 17774\n    name: Lavadora Portatil con Centrifugado\n    sale_price: 329\n    stock: 0\n'
+             '    supplier_id: 10602\n    variations[2]:\n      - id: 1\n        stock: 0\n      - id: 2\n        stock: 1\n'
+             '  - id: 60450\n    name: Lavadora TurboWash\n    sale_price: 389\n    stock: 18\n    supplier_id: 103184\ncount: 2\n')
+    calls = []
+
+    class Fake:
+        async def call(self, tool, args):
+            assert tool in mcp_live.READ_ONLY_TOOLS
+            calls.append(tool)
+            return ORDER.format(oid=args.get("id")) if tool == "get_order" else PRODS
+
+    now = datetime.now()
+    orders = [Order(str(i), "EN TRANSITO", "MONTERREY", "AMPM", 1099, now) for i in range(7)]
+    asyncio.run(mcp_live.enrich(Fake(), orders, "mx"))
+    ds = Dataset(orders, "mcp", "prueba", now, cuenta="mx")
+    s = P.stock(ds)
+    lav = next(r for r in s["productos"] if r["id"] == "17774")
+    assert lav["stock"] == 1 and lav["vendidas"] == 7 and lav["dias_venta"] == 2.0 and lav["nivel"] == "critico"
+    assert lav["alternos"][0]["stock"] == 18 and lav["alternos"][0]["diferencia_costo"] == 60
+    assert "60450" in s["avisos"][0]["texto"]
+    # el producto desaparece del catálogo: el costo guardado se sigue usando
+    cat = json.loads((tmp_path / "productos_catalogo_live_mx.json").read_text())
+    cat["productos"]["17774"]["costo"] = None
+    (tmp_path / "productos_catalogo_live_mx.json").write_text(json.dumps(cat))
+    assert P.costo_de(ds, "17774", cat["productos"])[0] == 329
+    # misma fecha: no vuelve a consultar list_products
+    n = calls.count("list_products")
+    asyncio.run(mcp_live.enrich(Fake(), orders, "mx"))
+    assert calls.count("list_products") == n
+    assert "create_order" not in calls
+    txt = (tmp_path / "productos_pedidos_live_mx.txt").read_text() + (tmp_path / "stock_historial_live_mx.json").read_text()
+    assert "Persona" not in txt and "5500000000" not in txt
+
+
+def test_direccion_solo_mcp():
+    from dropi_max.data import load_dataset
+    from dropi_max.direccion_mcp import verify_mcp
+    d = load_dataset("mx")
+    assert verify_mcp(d, "64000", "", "Monterrey")["level"] == "ok"
+    assert verify_mcp(d, "64000", "", "Guadalajara")["level"] == "error"
+    assert verify_mcp(d, "99999", "", "Monterrey")["level"] == "error"
+
+
+def test_estado_sale_del_mcp():
+    from dropi_max.data import load_dataset
+    d = load_dataset("mx")
+    assert all(o.state for o in d.orders)

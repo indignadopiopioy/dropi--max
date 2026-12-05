@@ -1,0 +1,149 @@
+{
+ "_fuente": "Costo (sale_price) leído con list_products. Se guarda cada cambio con su fecha y se conserva aunque el producto se agote o desaparezca.",
+ "productos": {
+  "60450": {
+   "nombre": "Lavadora Portátil Plegable TurboWash",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 389
+    }
+   ]
+  },
+  "90324": {
+   "nombre": "Calentador de agua Electrico 3500W",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 480
+    }
+   ]
+  },
+  "21669": {
+   "nombre": "Hombrera Almohadilla Térmica Con Calefac",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 160
+    }
+   ]
+  },
+  "37795": {
+   "nombre": "Hombrera termica",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 160
+    }
+   ]
+  },
+  "24819": {
+   "nombre": "Hombrera Termica con Calefaccion",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 165
+    }
+   ]
+  },
+  "26415": {
+   "nombre": "Rodillera Termica Con Calefaccion",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 140
+    }
+   ]
+  },
+  "35940": {
+   "nombre": "Rodillera térmica",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 137
+    }
+   ]
+  },
+  "17774": {
+   "nombre": "Lavadora Portatil con Centrifugado",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 329
+    }
+   ]
+  },
+  "10730": {
+   "nombre": "MINI LAVADORA PLEGABLE PORTAITL",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 390
+    }
+   ]
+  },
+  "22215": {
+   "nombre": "Camara Espejo Retrovisor con Pantalla",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 349
+    }
+   ]
+  },
+  "24524": {
+   "nombre": "Camara Espejo Retrovisor Y Camara Revers",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 325
+    }
+   ]
+  },
+  "34621": {
+   "nombre": "ASIENTO DE GEL CON CUBIERTA DE TELA",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 140
+    }
+   ]
+  },
+  "32706": {
+   "nombre": "Asiento de Gel/Silicon Con Funda",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 140
+    }
+   ]
+  },
+  "43167": {
+   "nombre": "Car Scratch Pasta Reparadora de coches",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 99
+    }
+   ]
+  },
+  "99927": {
+   "nombre": "CARDO MARIANO",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 240
+    }
+   ]
+  },
+  "99399": {
+   "nombre": "Acido Urico Puro",
+   "historial": [
+    {
+     "fecha": "2026-12-05",
+     "costo": 240
+    }
+   ]
+  }
+ }
+}

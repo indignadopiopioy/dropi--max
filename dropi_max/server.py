@@ -81,6 +81,25 @@ def api_productos():
     return N.productos(ds())
 
 
+@app.get("/api/stock")
+def api_stock():
+    from . import proveedores as P
+    return P.stock(ds())
+
+
+@app.get("/api/stock/alternos")
+def api_alternos():
+    from . import proveedores as P
+    return P.alternos(ds())
+
+
+@app.put("/api/stock/alternos")
+def api_alternos_save(body: dict):
+    """Guarda en DROPI MAX qué productos de otros proveedores venden lo mismo. No cambia nada en Dropi."""
+    from . import proveedores as P
+    return P.guardar_alternos(ds(), body)
+
+
 @app.get("/api/paqueterias")
 def api_paqueterias():
     return N.paqueteria(ds())
@@ -131,8 +150,13 @@ def api_impact():
 
 
 @app.get("/api/direccion")
-def api_address(cp: str = "", colonia: str = "", municipio: str = "", pais: str = "MX", mapas: bool = True):
-    return verify(cp, colonia, municipio, pais, mapas) | {"fuente": sepomex_source()}
+def api_address(cp: str = "", colonia: str = "", municipio: str = "", pais: str = "MX", mapas: bool = False):
+    """Por defecto solo datos del MCP de Dropi (search_cities + quote_shipping).
+    Fuentes externas (SEPOMEX, Google Maps, OpenStreetMap) solo si DROPI_MAX_FUENTES_EXTERNAS=1."""
+    if os.environ.get("DROPI_MAX_FUENTES_EXTERNAS") == "1":
+        return verify(cp, colonia, municipio, pais, mapas) | {"fuente": sepomex_source() + " (fuentes externas activadas)"}
+    from .direccion_mcp import verify_mcp
+    return verify_mcp(ds(), cp, colonia, municipio)
 
 
 class Ask(BaseModel):

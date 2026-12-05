@@ -1,14 +1,152 @@
 {
-  "_fuente": "list_products del MCP de Dropi (cuenta México), 2026-12-05. sale_price = lo que te cobra Dropi por el producto. Sin dato = no apareció en el catálogo.",
-  "moneda": "MXN",
-  "productos": {
-    "60450": {"nombre": "Lavadora Portátil Plegable TurboWash", "costo": 389, "precio_sugerido": 649, "stock": 18},
-    "90324": {"nombre": "Calentador de agua Electrico 3500W", "costo": 480, "precio_sugerido": 500, "stock": 76},
-    "21669": {"nombre": "Hombrera Almohadilla Térmica Con Calefac", "costo": 160, "precio_sugerido": 499, "stock": 904},
-    "37795": {"nombre": "Hombrera termica", "costo": 160, "precio_sugerido": 499, "stock": 43},
-    "24819": {"nombre": "Hombrera Termica con Calefaccion", "costo": 165, "precio_sugerido": 340, "stock": 13},
-    "26415": {"nombre": "Rodillera Termica Con Calefaccion", "costo": 140, "precio_sugerido": 599, "stock": 46},
-    "35940": {"nombre": "Rodillera térmica", "costo": 137, "precio_sugerido": 596, "stock": 80},
-    "46967": {"nombre": "Banda de Ejercicio Pro", "costo": null, "precio_sugerido": null, "stock": null}
+ "_fuente": "list_products del MCP de Dropi (cuenta México), 2026-12-05, con get_stock. sale_price = lo que te cobra Dropi por el producto. stock = suma de variaciones si las tiene. Sin dato = ya no aparece en el catálogo.",
+ "moneda": "MXN",
+ "productos": {
+  "60450": {
+   "nombre": "Lavadora Portátil Plegable TurboWash",
+   "costo": 389,
+   "precio_sugerido": 649,
+   "stock": 18,
+   "proveedor": 103184,
+   "stock_variaciones": {
+    "MORADO": 8,
+    "VERDE": 10
+   }
+  },
+  "90324": {
+   "nombre": "Calentador de agua Electrico 3500W",
+   "costo": 480,
+   "precio_sugerido": 500,
+   "stock": 76,
+   "proveedor": 79248
+  },
+  "21669": {
+   "nombre": "Hombrera Almohadilla Térmica Con Calefac",
+   "costo": 160,
+   "precio_sugerido": 499,
+   "stock": 904
+  },
+  "37795": {
+   "nombre": "Hombrera termica",
+   "costo": 160,
+   "precio_sugerido": 499,
+   "stock": 43
+  },
+  "24819": {
+   "nombre": "Hombrera Termica con Calefaccion",
+   "costo": 165,
+   "precio_sugerido": 340,
+   "stock": 13
+  },
+  "26415": {
+   "nombre": "Rodillera Termica Con Calefaccion",
+   "costo": 140,
+   "precio_sugerido": 599,
+   "stock": 46
+  },
+  "35940": {
+   "nombre": "Rodillera térmica",
+   "costo": 137,
+   "precio_sugerido": 596,
+   "stock": 80
+  },
+  "46967": {
+   "nombre": "Banda de Ejercicio Pro",
+   "costo": null,
+   "precio_sugerido": null,
+   "stock": null
+  },
+  "17774": {
+   "nombre": "Lavadora Portatil con Centrifugado",
+   "costo": 329,
+   "precio_sugerido": 699,
+   "stock": 1,
+   "proveedor": 10602,
+   "stock_variaciones": {
+    "Verde": 0,
+    "Azul": 1,
+    "Rosa": 0
+   }
+  },
+  "10730": {
+   "nombre": "MINI LAVADORA PLEGABLE PORTAITL",
+   "costo": 390,
+   "precio_sugerido": 725,
+   "stock": 9,
+   "proveedor": 3926
+  },
+  "22215": {
+   "nombre": "Camara Espejo Retrovisor con Pantalla",
+   "costo": 349,
+   "precio_sugerido": 530,
+   "stock": 359,
+   "proveedor": 1691
+  },
+  "24524": {
+   "nombre": "Camara Espejo Retrovisor Y Camara Revers",
+   "costo": 325,
+   "precio_sugerido": 699,
+   "stock": 555,
+   "proveedor": 3243
+  },
+  "34621": {
+   "nombre": "ASIENTO DE GEL CON CUBIERTA DE TELA",
+   "costo": 140,
+   "precio_sugerido": 160,
+   "stock": 19,
+   "proveedor": 95059
+  },
+  "32706": {
+   "nombre": "Asiento de Gel/Silicon Con Funda",
+   "costo": 140,
+   "precio_sugerido": 160,
+   "stock": 100,
+   "proveedor": 79248
+  },
+  "43167": {
+   "nombre": "Car Scratch Pasta Reparadora de coches",
+   "costo": 99,
+   "precio_sugerido": 250,
+   "stock": 253,
+   "proveedor": 1691
+  },
+  "99927": {
+   "nombre": "CARDO MARIANO",
+   "costo": 240,
+   "precio_sugerido": 250,
+   "stock": 875,
+   "proveedor": 100155
+  },
+  "99399": {
+   "nombre": "Acido Urico Puro",
+   "costo": 240,
+   "precio_sugerido": 250,
+   "stock": 1355,
+   "proveedor": 100155
+  },
+  "22237": {
+   "nombre": "Lavadora Secadora Plegable 6.7 Litros",
+   "costo": null,
+   "precio_sugerido": null,
+   "stock": null
+  },
+  "39540": {
+   "nombre": "Lavadora Y Secadora Plegable Portatil 7L",
+   "costo": null,
+   "precio_sugerido": null,
+   "stock": null
+  },
+  "66763": {
+   "nombre": "Calentador de Agua Eléctrico",
+   "costo": null,
+   "precio_sugerido": null,
+   "stock": null
+  },
+  "68762": {
+   "nombre": "Calentador de Agua Instantáneo Eléctrico",
+   "costo": null,
+   "precio_sugerido": null,
+   "stock": null
   }
+ }
 }

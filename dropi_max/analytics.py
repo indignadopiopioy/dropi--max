@@ -5,10 +5,9 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 from .data import Dataset, Order
-from .geo import STATE_CENTROIDS, state_of
+from .geo import order_state, STATE_CENTROIDS, state_of
 from .statuses import GROUPS, group_of
 
-RETURN_FREIGHT_MXN = 400  # hipótesis de Marcelino, sin verificar (México)
 
 
 def _age_days(o: Order, ds: Dataset) -> float:
@@ -76,7 +75,7 @@ def radar(ds: Dataset) -> list[dict]:
             continue
         prio = {"novedad": 3, "devolucion_transito": 3, "error_guia": 3, "ultima_milla": 2}.get(g, 1)
         rows.append({"order_id": o.order_id, "status": o.status, "group": info["label"], "group_key": g,
-                     "city": o.city, "state": state_of(o.city), "carrier": o.carrier, "total": o.total,
+                     "city": o.city, "state": order_state(o), "carrier": o.carrier, "total": o.total,
                      "age_days": age, "late_days": round(max(late, 0), 1), "action": info["action"],
                      "score": prio * 10 + late + o.total / 1000})
     rows.sort(key=lambda r: -r["score"])
@@ -95,7 +94,7 @@ def zone_stats(ds: Dataset, min_closed: int = 5) -> dict:
                 out.append({"name": k, "rate": rate, "delivered": ok, "closed": n, "orders": len(os_)})
         return sorted(out, key=lambda r: -r["rate"])
 
-    states = table(lambda o: state_of(o.city))
+    states = table(lambda o: order_state(o))
     for s in states:
         s["latlon"] = STATE_CENTROIDS.get(s["name"])
     return {
@@ -103,7 +102,7 @@ def zone_stats(ds: Dataset, min_closed: int = 5) -> dict:
         "states": states,
         "cities": table(lambda o: o.city),
         "carriers": table(lambda o: o.carrier),
-        "state_carrier": table(lambda o: f"{state_of(o.city)} · {o.carrier}"),
+        "state_carrier": table(lambda o: f"{order_state(o)} · {o.carrier}"),
         "note": "El estado se deduce del municipio (aproximado). Tasas con pocos pedidos cerrados: tómalas como señal, no como verdad.",
     }
 
@@ -112,7 +111,7 @@ def best_carrier(ds: Dataset, city: str, min_closed: int = 3) -> dict | None:
     st = state_of(city)
     per = defaultdict(list)
     for o in ds.orders:
-        if state_of(o.city) == st:
+        if order_state(o) == st:
             per[o.carrier].append(o)
     ranked = []
     for carrier, os_ in per.items():
@@ -164,7 +163,7 @@ def semaforo(ds: Dataset) -> list[dict]:
         if o.order_id in dup_ids:
             reasons.append("Posible duplicado: mismo comprador con otro pedido en 48 h")
             bump("rojo")
-        st = state_of(o.city)
+        st = order_state(o)
         z = zones.get(st)
         if z:
             reasons.append(f"{st}: {z['rate']} % de entrega en tus pedidos ({z['closed']} cerrados)")
@@ -192,7 +191,8 @@ def impact(ds: Dataset) -> dict:
     if rate is None:
         return {"available": False}
     returns = n - ok
-    FLETE = ds.flete_retorno or 0
+    from .negocio import RETORNO_NOTA, flete_retorno
+    FLETE = round(flete_retorno(ds) or 0, 2)
     per100 = round(100 * returns / n, 1)
     scenarios = []
     for name, pct in (("Conservador", 10), ("Medio", 15), ("Alto", 20)):
@@ -203,5 +203,4 @@ def impact(ds: Dataset) -> dict:
             "returns_per_100": per100, "freight_per_100": round(per100 * FLETE),
             "freight_assumption": FLETE, "scenarios": scenarios,
             "moneda": ds.moneda,
-            "formula": "Entregas extra = devoluciones × tasa de rescate. Las tasas de rescate y el flete de retorno "
-                       + (f"de {FLETE:g} {ds.moneda} son supuestos." if FLETE else "son supuestos (pon tu flete en DROPI_FLETE_RETORNO_" + ds.cuenta.upper() + ").")}
+            "formula": "Entregas extra = devoluciones × tasa de rescate (escenarios, no datos). " + RETORNO_NOTA}

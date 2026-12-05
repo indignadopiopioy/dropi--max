@@ -15,7 +15,7 @@ import os
 from dataclasses import dataclass
 
 PAISES = {
-    "mx": {"nombre": "México", "pais": "MX", "moneda": "MXN", "flete": 400, "bandera": "🇲🇽"},
+    "mx": {"nombre": "México", "pais": "MX", "moneda": "MXN", "flete": None, "bandera": "🇲🇽"},
     "ec": {"nombre": "Ecuador", "pais": "EC", "moneda": "USD", "flete": None, "bandera": "🇪🇨"},
     "co": {"nombre": "Colombia", "pais": "CO", "moneda": "COP", "flete": None, "bandera": "🇨🇴"},
     "gt": {"nombre": "Guatemala", "pais": "GT", "moneda": "GTQ", "flete": None, "bandera": "🇬🇹"},

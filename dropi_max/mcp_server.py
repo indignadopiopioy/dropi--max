@@ -53,6 +53,12 @@ def dropimax_ganancia_por_producto() -> str:
     return _j(N.productos(ds()))
 
 
+@server.tool(description="Stock del proveedor y días de venta que te quedan por producto, con avisos y proveedores alternos (por ID) que tienen stock. Solo avisa, no hace pedidos.")
+def dropimax_stock_proveedor() -> str:
+    from . import proveedores as P
+    return _j(P.stock(ds()))
+
+
 @server.tool(description="Paquetería por costo y entrega: costo cotizado por destino y costo real por pedido entregado (incluye devoluciones).")
 def dropimax_paqueteria_costo_entrega() -> str:
     from . import negocio as N
@@ -87,9 +93,10 @@ def dropimax_impacto() -> str:
     return _j(A.impact(ds()))
 
 
-@server.tool(description="Verifica CP por colonia (SEPOMEX), cobertura, ubicación y agencia más cercana. Solo CP, colonia y municipio.")
-def dropimax_verificar_direccion(cp: str, colonia: str = "", municipio: str = "", pais: str = "MX") -> str:
-    return _j(verify(cp, colonia, municipio, pais))
+@server.tool(description="Verifica con el MCP de Dropi: municipio en Dropi, CP de ese municipio y paqueterías que entregan ahí (costo y tasa de entrega). Solo CP, colonia y municipio.")
+def dropimax_verificar_direccion(cp: str, colonia: str = "", municipio: str = "") -> str:
+    from .direccion_mcp import verify_mcp
+    return _j(verify_mcp(ds(), cp, colonia, municipio))
 
 
 if __name__ == "__main__":

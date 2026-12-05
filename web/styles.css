@@ -112,3 +112,6 @@ input,select,textarea{padding:11px 12px;border:1px solid #DDE1E7;border-radius:1
 @media(max-width:1200px){.three{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.three{grid-template-columns:1fr}.tbl{font-size:12px}.card:has(>.tbl){overflow-x:auto}}
 .bar .lab.wide{width:150px}.bar .val.wide{width:auto;min-width:170px;color:#2A2F3A}.bar .track{height:12px}
+
+.alerta{padding:12px 16px;margin-bottom:10px;border-left:4px solid var(--y)}.alerta.agotado,.alerta.critico{border-left-color:#E5484D}
+.cfg select{padding:8px 9px;border:1px solid #E3E6EB;border-radius:10px;font:inherit}

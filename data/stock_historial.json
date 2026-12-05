@@ -1,0 +1,149 @@
+{
+ "_fuente": "Stock del proveedor leído con list_products(get_stock). Una lectura por día.",
+ "productos": {
+  "60450": {
+   "nombre": "Lavadora Portátil Plegable TurboWash",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 18
+    }
+   ]
+  },
+  "90324": {
+   "nombre": "Calentador de agua Electrico 3500W",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 76
+    }
+   ]
+  },
+  "21669": {
+   "nombre": "Hombrera Almohadilla Térmica Con Calefac",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 904
+    }
+   ]
+  },
+  "37795": {
+   "nombre": "Hombrera termica",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 43
+    }
+   ]
+  },
+  "24819": {
+   "nombre": "Hombrera Termica con Calefaccion",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 13
+    }
+   ]
+  },
+  "26415": {
+   "nombre": "Rodillera Termica Con Calefaccion",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 46
+    }
+   ]
+  },
+  "35940": {
+   "nombre": "Rodillera térmica",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 80
+    }
+   ]
+  },
+  "17774": {
+   "nombre": "Lavadora Portatil con Centrifugado",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 1
+    }
+   ]
+  },
+  "10730": {
+   "nombre": "MINI LAVADORA PLEGABLE PORTAITL",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 9
+    }
+   ]
+  },
+  "22215": {
+   "nombre": "Camara Espejo Retrovisor con Pantalla",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 359
+    }
+   ]
+  },
+  "24524": {
+   "nombre": "Camara Espejo Retrovisor Y Camara Revers",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 555
+    }
+   ]
+  },
+  "34621": {
+   "nombre": "ASIENTO DE GEL CON CUBIERTA DE TELA",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 19
+    }
+   ]
+  },
+  "32706": {
+   "nombre": "Asiento de Gel/Silicon Con Funda",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 100
+    }
+   ]
+  },
+  "43167": {
+   "nombre": "Car Scratch Pasta Reparadora de coches",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 253
+    }
+   ]
+  },
+  "99927": {
+   "nombre": "CARDO MARIANO",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 875
+    }
+   ]
+  },
+  "99399": {
+   "nombre": "Acido Urico Puro",
+   "lecturas": [
+    {
+     "fecha": "2026-12-05",
+     "stock": 1355
+    }
+   ]
+  }
+ }
+}

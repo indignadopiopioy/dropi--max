@@ -17,7 +17,9 @@ Funciona en tres sitios con la misma lógica:
 - **Semáforo antes de confirmar**: huella del comprador en Dropi (`get_customer_fingerprint_profile`) + su historial en tu cuenta + tasa de entrega de su zona + duplicados → verde / amarillo / rojo con el motivo.
 - **Pedidos parados**: 225 estados de Dropi en 10 grupos con plazo y acción (novedad, última milla, guía sin salir…), ordenados por urgencia y dinero.
 - **Mapa de entregas**: tasa de entrega por estado, transportadora y estado+transportadora, en mapa (Leaflet + OpenStreetMap).
-- **Direcciones**: CP comprobado por colonia con SEPOMEX (o el catálogo de cada país), cobertura de Dropi, ubicación con Google Maps u OpenStreetMap y agencia más cercana (Ecuador). Solo se envía CP, colonia y municipio.
+- **Direcciones**: solo con el MCP de Dropi: search_cities (el municipio existe y el CP es de ese municipio) y quote_shipping (qué paqueterías entregan en ese CP y a qué costo), más tu tasa de entrega por paquetería en ese estado. Solo se usan CP, colonia y municipio. SEPOMEX y Google Maps quedan apagados; se encienden solo con `DROPI_MAX_FUENTES_EXTERNAS=1`.
+- **Stock y proveedores**: stock del proveedor (list_products, sumando variaciones), tus ventas por día (get_order, últimos 14 días), días de venta que te quedan, historial diario de stock y de costo (el costo se conserva aunque el producto se agote) y proveedores alternos por ID con aviso. Solo avisa: no hace pedidos.
+- **Estado de cada pedido**: sale del MCP (list_orders filtrando por department_id), no de una tabla propia.
 - **Duplicados**: mismo comprador en menos de 48 h (clave anónima, nunca el teléfono).
 - **Impacto**: línea base observada y escenarios conservador / medio / alto con la fórmula visible.
 - **Asistente en lenguaje natural**: con Claude (`claude-opus-5-5`) si hay credenciales; si no, modo local por palabras clave.
@@ -104,5 +106,5 @@ La app muestra un selector de cuenta arriba, cada cuenta usa su moneda y su prop
 - **Dinero por cobrar** (`/api/cobro`, `/cobro`): dinero en camino × tasa de entrega histórica de su estado y paquetería = cobro esperado y dinero en riesgo.
 - **Ganancia por producto** (`/api/productos`, `/productos`): con `get_order` (solo producto, cantidad y precio) y `list_products` (costo Dropi y stock). Ganancia antes de publicidad y máximo que puedes pagar de publicidad por pedido.
 - **Paquetería por costo y entrega** (`/api/paqueterias`, `/paqueterias`): costo de `quote_shipping` + tasa de entrega de tus pedidos = costo real por pedido entregado.
-- Supuestos visibles: `DROPI_FLETE_RETORNO_<PAIS>` (México 400 MXN, sin verificar) y `DROPI_FLETE_ENVIO_<PAIS>` (por defecto, el promedio cotizado).
+- Flete de una devolución = envío promedio cotizado con quote_shipping (el MCP no da el flete real de retorno). Se puede fijar con `DROPI_FLETE_RETORNO_<PAIS>`.
 - Muestra real en `data/productos_pedidos.txt` (90 pedidos cerrados), `data/productos_catalogo.json` y `data/cotizaciones.json` (6 destinos). En vivo se llenan solos poco a poco.

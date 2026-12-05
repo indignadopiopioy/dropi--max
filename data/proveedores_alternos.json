@@ -1,0 +1,29 @@
+{
+ "_ayuda": "Producto principal -> productos de otros proveedores que venden lo mismo. 'id' = ID del producto en Dropi; 'buscar' = una palabra del nombre (el MCP busca por nombre, no por ID).",
+ "alternos": {
+  "17774": [
+   {
+    "id": "60450",
+    "buscar": "Lavadora"
+   }
+  ],
+  "60450": [
+   {
+    "id": "17774",
+    "buscar": "Lavadora"
+   }
+  ],
+  "34621": [
+   {
+    "id": "32706",
+    "buscar": "Asiento de Gel"
+   }
+  ],
+  "24524": [
+   {
+    "id": "22215",
+    "buscar": "Camara Espejo"
+   }
+  ]
+ }
+}

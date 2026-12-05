@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .data import DATA_DIR, Dataset
-from .geo import norm, state_of
+from .geo import order_state, norm, state_of
 from .statuses import GROUPS, group_of
 
 CONFIG_FILE = DATA_DIR / "reclamos_config.json"
@@ -158,7 +158,7 @@ def reclamables(ds: Dataset, cfg: dict | None = None, log: dict | None = None) -
                         "accion": "Abre reclamo por CAS con número de pedido y estatus; si no hay movimiento en 5+ días, pide declararlo extraviado."}
         if rule:
             rows.append({"order_id": o.order_id, "status": o.status, "group_key": g, "group": GROUPS[g]["label"],
-                         "city": o.city, "state": state_of(o.city), "carrier": o.carrier, "total": o.total,
+                         "city": o.city, "state": order_state(o), "carrier": o.carrier, "total": o.total,
                          "created_at": o.created_at.isoformat(timespec="minutes"), **rule,
                          "exceso": round(rule["dias"] - rule["umbral"], 1)})
     rows.sort(key=lambda r: (-r["exceso"], -r["total"]))

@@ -73,3 +73,20 @@ STATE_CENTROIDS = {
 
 def state_of(city: str) -> str:
     return CITY_TO_STATE.get(norm(city), "Sin estado")
+
+
+def canonical_state(mcp_name: str) -> str:
+    """Nombre del estado tal como lo da list_departments del MCP -> nombre corto usado en la app y el mapa."""
+    n = norm(mcp_name)
+    for key in STATE_CENTROIDS:
+        if norm(key) == n:
+            return key
+    for key in STATE_CENTROIDS:  # "COAHUILA DE ZARAGOZA" -> "Coahuila", "VERACRUZ DE IGNACIO..." -> "Veracruz"
+        if n.startswith(norm(key) + " "):
+            return key
+    return mcp_name.title()
+
+
+def order_state(o) -> str:
+    """Estado del pedido: el department del MCP si se conoce; si no, se deduce del municipio."""
+    return getattr(o, "state", "") or state_of(o.city)

@@ -14,7 +14,7 @@ api("/api/cuentas").then(cs => {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let chatHistory = [];
 
-const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", paqueterias: "Paquetería por costo y entrega"};
+const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", stock: "Stock y proveedores", paqueterias: "Paquetería por costo y entrega"};
 document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 $("#reload").onclick = async () => { await api("/api/recargar", {method: "POST"}); go(current); };
 
@@ -36,6 +36,7 @@ async function header() {
   if (!s.total) setTimeout(() => view.insertAdjacentHTML("afterbegin", `<div class="card empty"><b>${esc(s.label)}</b><p>${esc(s.notes)}</p></div>`), 0);
   $("#clock").textContent = "Datos al " + s.as_of.replace("T", " ") + " · se actualiza cada " + s.refresh_min + " min";
   api("/api/reclamables").then(r => { $("#recl-n").textContent = r.total; });
+  api("/api/stock").then(r => { const n = $("#stock-n"); if (r.avisos.length) { n.textContent = r.avisos.length; n.hidden = false; } else n.hidden = true; });
   $("#who-sub").textContent = s.source === "demo" ? "Modo demo" : "Cuenta " + ({MX: "México", EC: "Ecuador"}[s.pais] || s.pais) + " · MCP Dropi";
   return s;
 }
@@ -117,9 +118,9 @@ const VIEWS = {
     await header();
     const p = await api("/api/productos");
     const cls = v => v.startsWith("Gana: ") ? "verde" : v.startsWith("Gana,") ? "amarillo" : v.startsWith("Pierde") ? "rojo" : "n";
-    view.innerHTML = `<p class="sub">Ganancia real de cada producto con tus pedidos cerrados, <b>antes de publicidad</b>. Envío ${money(p.envio_supuesto)} (promedio cotizado en Dropi) y devolución ${money(p.retorno_supuesto)} (supuesto).</p>
+    view.innerHTML = `<p class="sub">Ganancia real de cada producto con tus pedidos cerrados, <b>antes de publicidad</b>. Envío ${money(p.envio_supuesto)} (promedio cotizado en Dropi) y devolución ${money(p.retorno_supuesto)} (= envío cotizado; el MCP no da el flete real de retorno).</p>
       <div class="card"><table class="tbl"><thead><tr><th>Producto</th><th>Entrega</th><th>Ganancia neta</th><th>Por pedido</th><th>Máx. publicidad</th><th>Stock</th><th></th></tr></thead><tbody>
-      ${p.productos.map(r => `<tr><td><b>${esc(r.nombre)}</b><div class="muted small">${r.cerrados} cerrados · costo Dropi ${r.costo_unitario != null ? money(r.costo_unitario) : "—"}</div></td>
+      ${p.productos.map(r => `<tr><td><b>${esc(r.nombre)}</b><div class="muted small">${r.cerrados} cerrados · costo Dropi ${r.costo_unitario != null ? money(r.costo_unitario) : "—"}${r.costo_origen && r.costo_origen !== "catálogo" ? " (" + esc(r.costo_origen) + ")" : ""}</div></td>
         <td><div class="mini"><span style="width:${r.tasa}%" class="${r.tasa < 60 ? "low" : ""}"></span></div>${r.tasa} % <span class="muted">(${r.entregados}/${r.cerrados})</span></td>
         <td class="${(r.ganancia_neta ?? 0) < 0 ? "neg" : ""}">${r.ganancia_neta != null ? money(r.ganancia_neta) : "—"}</td>
         <td>${r.por_pedido != null ? money(r.por_pedido) : "—"}</td>
@@ -127,6 +128,53 @@ const VIEWS = {
         <td>${r.stock != null ? (r.stock < 20 ? `<span class="tag rojo">${r.stock} ¡poco!</span>` : r.stock) : "—"}</td>
         <td><span class="tag ${cls(r.veredicto)}">${esc(r.veredicto)}</span></td></tr>`).join("")}
       </tbody></table></div><p class="muted small">${esc(p.nota)}</p>`;
+  },
+
+  async stock() {
+    await header();
+    const [st, alts] = await Promise.all([api("/api/stock"), api("/api/stock/alternos")]);
+    const NV = {agotado: ["rojo", "Agotado"], critico: ["rojo", "Crítico"], bajo: ["amarillo", "Bajo"], ok: ["verde", "OK"], sin_dato: ["n", "No sale en el catálogo"]};
+    const dias = r => r.dias_venta == null ? "—" : r.dias_venta > 99 ? "+99 días" : r.dias_venta + " días";
+    const tend = t => t == null ? '<span class="muted">1ª lectura</span>' : t < 0 ? `<span class="neg">▼ ${Math.abs(t)}/día</span>` : t > 0 ? `▲ ${t}/día` : "= estable";
+    const stockTxt = r => r.stock == null ? "—" : `<b>${r.stock}</b>` + (r.variaciones ? `<div class="muted small">${Object.entries(r.variaciones).map(([k, v]) => esc(k) + " " + v).join(" · ")}</div>` : "");
+    const opts = st.productos.map(r => `<option value="${esc(r.id)}">${esc(r.id)} · ${esc(r.nombre.slice(0, 34))}</option>`).join("");
+    const altList = Object.entries(alts).flatMap(([m, list]) => list.map(a => ({m, ...a})));
+    view.innerHTML = `<p class="sub">Cuántos días de venta te quedan con el stock de tu proveedor, y quién más vende lo mismo. Datos de <b>list_products</b> y <b>get_order</b> del MCP de Dropi. <b>Solo avisa</b>: no hace pedidos ni cambia de proveedor.</p>
+      ${st.avisos.map(a => `<div class="card alerta ${a.nivel}"><b>${a.nivel === "agotado" ? "⛔" : "⚠️"} ${esc(a.texto)}</b></div>`).join("")}
+      <div class="card"><table class="tbl"><thead><tr><th>Producto</th><th>Stock proveedor</th><th>Vendes</th><th>Días de venta</th><th>Tendencia</th><th>Costo Dropi</th><th>Proveedores alternos</th></tr></thead><tbody>
+      ${st.productos.map(r => `<tr><td><b>${esc(r.nombre)}</b><div class="muted small">ID ${esc(r.id)}${r.proveedor ? " · proveedor " + r.proveedor : ""}</div></td>
+        <td>${stockTxt(r)}</td>
+        <td>${r.por_dia}/día<div class="muted small">${r.vendidas} en ${st.ventana_dias} días</div></td>
+        <td><span class="tag ${NV[r.nivel][0]}">${NV[r.nivel][1]}</span> ${dias(r)}</td>
+        <td>${tend(r.tendencia_dia)}</td>
+        <td>${r.costo != null ? money(r.costo) : "—"}<div class="muted small">${esc(r.costo_origen)}</div></td>
+        <td>${r.alternos.map(a => `<div class="small"><b>${esc(a.id)}</b> ${esc((a.nombre || "").slice(0, 26))}: ${a.stock == null ? "sin lectura" : a.stock + " pzas"}${a.diferencia_costo != null ? ` <span class="muted">(${a.diferencia_costo > 0 ? "+" : ""}${money(a.diferencia_costo)})</span>` : ""}</div>`).join("") || '<span class="muted small">—</span>'}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="grid two"><div class="card cfg"><h3><span class="ic">＋</span>Agregar proveedor alterno</h3>
+        <form id="alt">
+          <div class="fld"><span>Producto que vendes</span><select name="m">${opts}</select></div>
+          <div class="fld"><span>ID del producto del otro proveedor (en Dropi)</span><input name="id" inputmode="numeric" placeholder="Ej. 60450" required></div>
+          <div class="fld"><span>Una palabra de su nombre (el MCP busca por nombre)</span><input name="buscar" placeholder="Ej. Lavadora"></div>
+          <button class="btn">Guardar alterno</button>
+          <p class="muted small">Se guarda solo en DROPI MAX. Cada día lee el stock de los dos y te avisa si el tuyo se acaba y el alterno tiene.</p>
+        </form></div>
+        <div class="card"><h3><span class="ic">⇄</span>Tus alternos</h3><div class="list">
+          ${altList.map((a, i) => `<div class="row"><div class="main"><div class="t1">${esc(a.m)} → ${esc(a.id)}</div><div class="t2">busca "${esc(a.buscar)}"</div></div><button class="ghost" data-del="${i}">Quitar</button></div>`).join("") || "<p class='muted'>Aún no tienes alternos.</p>"}
+        </div></div></div>
+      <p class="muted small">${esc(st.nota)} ${st.pedidos_sin_producto ? st.pedidos_sin_producto + " pedidos recientes aún sin producto leído." : ""}</p>`;
+    const save = async data => { await api("/api/stock/alternos", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)}); go("stock"); };
+    $("#alt").onsubmit = e => {
+      e.preventDefault();
+      const f = new FormData(e.target), m = f.get("m");
+      const data = JSON.parse(JSON.stringify(alts));
+      (data[m] = data[m] || []).push({id: String(f.get("id")).trim(), buscar: String(f.get("buscar") || "").trim()});
+      save(data);
+    };
+    view.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      const a = altList[+b.dataset.del], data = JSON.parse(JSON.stringify(alts));
+      data[a.m] = data[a.m].filter(x => x.id !== a.id);
+      save(data);
+    });
   },
 
   async paqueterias() {
@@ -224,23 +272,32 @@ const VIEWS = {
 
   async direccion() {
     await header();
-    view.innerHTML = `<p class="sub">CP comprobado por colonia con el catálogo postal oficial (SEPOMEX en México), cobertura de Dropi, ubicación con Google Maps u OpenStreetMap y agencia más cercana. Solo se usa CP, colonia y municipio.</p>
+    view.innerHTML = `<p class="sub">Verificación con el MCP de Dropi: el municipio existe en Dropi, el CP corresponde a ese municipio y qué paqueterías entregan ahí, con su costo y tu tasa de entrega. Solo se usa CP, colonia y municipio.</p>
       <div class="card"><form class="addr">
-        <input name="cp" placeholder="CP" value="64000"><input name="colonia" placeholder="Colonia" value="Monterrey Centro">
-        <input name="municipio" placeholder="Municipio" value="Monterrey"><select name="pais"><option ${MONEDA !== "USD" ? "selected" : ""}>MX</option><option ${MONEDA === "USD" ? "selected" : ""}>EC</option></select>
-        <button class="btn">Verificar</button></form><div class="result" id="res"></div></div>`;
-    $("form.addr").onsubmit = async e => {
-      e.preventDefault();
-      const q = new URLSearchParams(new FormData(e.target));
-      $("#res").innerHTML = "<p class='muted'>Verificando…</p>";
+        <input name="cp" placeholder="CP" value="64000"><input name="colonia" placeholder="Colonia" value="Centro">
+        <input name="municipio" placeholder="Municipio" value="Monterrey">
+        <button class="btn">Verificar</button></form>
+        <div class="chips">${[["64000","Centro","Monterrey"],["64000","","Guadalajara"],["33400","","Batopilas"],["99999","","Monterrey"],["06000","Centro","Cuauhtémoc"]].map(a => `<button class="chip" data-a="${a.join("|")}">${a[0]} ${esc(a[2])}</button>`).join("")}</div>
+        <div class="result" id="res"></div></div>`;
+    const run = async q => {
+      $("#res").innerHTML = "<p class='muted'>Consultando a Dropi…</p>";
       const r = await api("/api/direccion?" + q);
-      const lvl = {ok: "verde", revisar: "amarillo", error: "rojo"}[r.level];
-      $("#res").innerHTML = `<span class="tag ${lvl}">${r.level.toUpperCase()}</span>
+      const lvl = {ok: "verde", revisar: "amarillo", error: "rojo", sin_conexion: "n"}[r.level];
+      const txt = {ok: "OK", revisar: "REVISAR", error: "ERROR", sin_conexion: "SIN CONEXIÓN"}[r.level];
+      $("#res").innerHTML = `<span class="tag ${lvl}">${txt}</span>
         <ul>${r.checks.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
-        ${r.suggestion ? `<div class="tip">💡 ${esc(r.suggestion)}</div>` : ""}
-        ${r.geo ? `<p class="note">📍 ${esc(r.geo.label)} (${r.geo.provider})</p>` : "<p class='note'>Sin geolocalización (sin red o sin resultado).</p>"}
-        <p class="note">🔒 ${esc(r.privacy)} · Fuente: ${esc(r.fuente)}</p>`;
+        ${r.opciones && r.opciones.length ? `<table class="tbl compact"><thead><tr><th>Paquetería</th><th>Envío</th><th>Tu entrega</th><th>Costo por entregado</th></tr></thead><tbody>
+          ${r.opciones.map(o => `<tr class="${o.carrier === r.mejor ? "best" : ""}"><td><b>${esc(o.carrier)}</b></td><td>${money(o.costo)}</td>
+          <td>${o.tasa != null ? o.tasa + " % <span class='muted small'>(" + o.cerrados + " " + esc(o.base || "") + ")</span>" : "—"}</td>
+          <td>${o.costo_por_entregado ? money(o.costo_por_entregado) : "—"}</td></tr>`).join("")}</tbody></table>` : ""}
+        <p class="note">🔒 ${esc(r.privacy || "")} · Fuente: ${esc(r.fuente || "")}</p>`;
     };
+    $("form.addr").onsubmit = e => { e.preventDefault(); run(new URLSearchParams(new FormData(e.target))); };
+    view.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+      const [cp, colonia, municipio] = b.dataset.a.split("|");
+      const f = $("form.addr"); f.cp.value = cp; f.colonia.value = colonia; f.municipio.value = municipio;
+      run(new URLSearchParams({cp, colonia, municipio}));
+    });
   },
 
   async impacto() {
@@ -251,7 +308,7 @@ const VIEWS = {
       <div class="grid k4">
         <div class="card kpi"><div class="n o">${i.rate} %</div><div class="l">Entrega observada (${i.delivered}/${i.closed})</div></div>
         <div class="card kpi"><div class="n">${i.returns_per_100}</div><div class="l">Devoluciones por cada 100 cerrados</div></div>
-        <div class="card kpi"><div class="n">${money(i.freight_per_100)}</div><div class="l">Flete de retorno por 100 (supuesto ${i.freight_assumption} MXN c/u)</div></div>
+        <div class="card kpi"><div class="n">${money(i.freight_per_100)}</div><div class="l">Flete de devoluciones por 100 (${money(i.freight_assumption)} c/u, igual al envío cotizado en Dropi)</div></div>
         <div class="card kpi"><div class="n">${i.returns}</div><div class="l">Devoluciones en la muestra</div></div></div>
       <h3 style="margin:20px 0 10px">Escenarios (estimación, no medición)</h3>
       <div class="sc">${i.scenarios.map(s => `<div class="card"><div class="muted">${s.name} · rescate ${s.rescue_pct} %</div><div class="n">${s.new_rate} %</div><div class="muted">+${s.extra_per_100} entregas por 100 · ${money(s.freight_saved_per_100)} de flete evitado</div></div>`).join("")}</div>

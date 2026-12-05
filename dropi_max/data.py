@@ -30,6 +30,7 @@ class Order:
     total: float
     created_at: datetime
     buyer: str = ""          # clave anónima, nunca el teléfono
+    state: str = ""          # estado según el department_id del MCP de Dropi
     fingerprint: dict | None = None
     fingerprint_checked: bool = False
 
@@ -57,9 +58,36 @@ def anon_key(phone: str) -> str:
     return "B" + hashlib.sha256((salt + phone).encode()).hexdigest()[:8]
 
 
+def department_names(cuenta: str) -> dict[int, str]:
+    """Nombres de estado del MCP (list_departments), guardados en data/mcp_cache_<cuenta>.json."""
+    try:
+        c = json.loads((DATA_DIR / f"mcp_cache_{cuenta}.json").read_text(encoding="utf-8"))
+        return {int(k): v for k, v in c.get("list_departments", {}).items()}
+    except FileNotFoundError:
+        return {}
+
+
+def load_departments(cuenta: str, live: bool = False) -> dict[str, str]:
+    """order_id -> estado (según department_id del MCP de Dropi)."""
+    from .geo import canonical_state
+    names = department_names(cuenta)
+    name = f"departamentos_pedidos_live_{cuenta}.txt" if live else ("departamentos_pedidos.txt" if cuenta == "mx" else f"departamentos_pedidos_{cuenta}.txt")
+    out = {}
+    try:
+        for ln in (DATA_DIR / name).read_text(encoding="utf-8").splitlines():
+            if ln and not ln.startswith("#"):
+                oid, dep = ln.split("|")
+                if int(dep) in names:
+                    out[oid] = canonical_state(names[int(dep)])
+    except FileNotFoundError:
+        pass
+    return out
+
+
 def load_snapshot() -> Dataset:
     raw = (DATA_DIR / "snapshot_raw.txt").read_text(encoding="utf-8")
     fps = json.loads((DATA_DIR / "fingerprints.json").read_text(encoding="utf-8"))
+    deps = load_departments("mx")
     orders = []
     for line in raw.splitlines():
         if not line or line.startswith("#"):
@@ -68,6 +96,7 @@ def load_snapshot() -> Dataset:
         o = Order(oid, status, city, carrier, float(total), datetime.fromisoformat(created), buyer)
         if oid in fps:
             o.fingerprint, o.fingerprint_checked = fps[oid], True
+        o.state = deps.get(oid, "")
         orders.append(o)
     return Dataset(
         orders=orders,

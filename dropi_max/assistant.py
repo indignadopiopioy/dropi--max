@@ -80,6 +80,14 @@ def _tools(ds: Dataset):
         return json.dumps(N.productos(ds), ensure_ascii=False)
 
     @beta_tool
+    def stock_proveedor() -> str:
+        """Stock del proveedor de cada producto que vendes (list_products), tus ventas por día (últimos 14 días),
+        días de venta que te quedan, tendencia del stock, costo guardado y proveedores alternos configurados por ID.
+        Incluye avisos cuando un proveedor se queda sin stock y qué alterno tiene. Solo avisa: no hace pedidos."""
+        from . import proveedores as P
+        return json.dumps(P.stock(ds), ensure_ascii=False)
+
+    @beta_tool
     def paqueteria_costo_entrega() -> str:
         """Por destino cotizado: costo de cada paquetería, su tasa de entrega y el costo real por pedido entregado."""
         from . import negocio as N
@@ -106,18 +114,20 @@ def _tools(ds: Dataset):
         return json.dumps(A.impact(ds), ensure_ascii=False)
 
     @beta_tool
-    def verificar_direccion(cp: str, colonia: str = "", municipio: str = "", pais: str = "MX") -> str:
-        """Verifica CP por colonia (SEPOMEX), cobertura y agencia más cercana. Solo CP, colonia y municipio.
+    def verificar_direccion(cp: str, colonia: str = "", municipio: str = "") -> str:
+        """Verifica con el MCP de Dropi que el municipio exista, que el CP sea de ese municipio y qué
+        paqueterías entregan ahí (costo y tu tasa de entrega). Solo CP, colonia y municipio.
 
         Args:
             cp: código postal.
             colonia: colonia o barrio.
-            municipio: municipio o ciudad.
-            pais: MX o EC.
+            municipio: municipio o alcaldía.
         """
-        return json.dumps(verify(cp, colonia, municipio, pais), ensure_ascii=False)
+        from .direccion_mcp import verify_mcp
+        return json.dumps(verify_mcp(ds, cp, colonia, municipio), ensure_ascii=False)
 
     return [resumen, semaforo_pendientes, pedidos_parados, mapa_entregas, mejor_transportadora,
+            dinero_por_cobrar, ganancia_por_producto, stock_proveedor, paqueteria_costo_entrega, reclamables,
             duplicados, impacto, verificar_direccion]
 
 
@@ -168,8 +178,9 @@ def _ask_local(ds: Dataset, q: str) -> str:
         if not m:
             return "Escríbeme el código postal (5 dígitos), la colonia y el municipio. Ejemplo: 64000 Monterrey Centro, Monterrey"
         rest = [p.strip() for p in t[m.end():].split(",") if p.strip()]
-        r = verify(m.group(1), rest[0] if rest else "", rest[1] if len(rest) > 1 else "", use_maps=False)
-        return "\n".join(["Dirección: " + r["level"].upper(), *("• " + c for c in r["checks"]), r["suggestion"] or ""]).strip()
+        from .direccion_mcp import verify_mcp
+        r = verify_mcp(ds, m.group(1), rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
+        return "\n".join(["Dirección: " + r["level"].upper(), *("• " + c for c in r["checks"])]).strip()
     if any(k in t for k in ("confirm", "semáforo", "semaforo", "riesgo", "pendiente")):
         rows = A.semaforo(ds)
         if not rows:
@@ -179,6 +190,9 @@ def _ask_local(ds: Dataset, q: str) -> str:
         for r in rows[:10]:
             lines.append(f"{icon[r['level']]} {r['order_id']} · {r['city']} · {_money(r['total'])} → {r['action']}. {'; '.join(r['reasons'])}")
         return "\n".join(lines)
+    if any(k in t for k in ("stock", "agot", "alterno", "inventario", "días de venta", "dias de venta")):
+        from . import proveedores as P
+        return P.resumen_texto(ds)
     if any(k in t for k in ("cobr", "dinero", "efectivo", "caja")):
         from . import negocio as N
         c = N.cobro(ds)
