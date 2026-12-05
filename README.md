@@ -1,21 +1,77 @@
 # DROPI MAX
 
-App para que **cualquier usuario de Dropi** gestione su operación COD con ayuda de IA, usando el **MCP oficial de Dropi** conectado a Claude.
+Centro de mando para vendedores de Dropi que venden contra entrega. Usa el **MCP de Dropi** y lo cruza todo para responder tres preguntas: **qué pedido confirmo, dónde y con quién envío, y qué tengo que atender ahora**.
 
-Cada usuario conecta su propia cuenta de Dropi por el MCP. La app no depende de ningún servidor privado ni guarda credenciales: el acceso lo maneja la configuración del cliente MCP de cada usuario.
+Funciona en tres sitios con la misma lógica:
 
-## Primer módulo: Radar de Entregas COD
+| Dónde | Cómo |
+|---|---|
+| **App web / app de teléfono o compu** | `python -m dropi_max.server` y abre http://127.0.0.1:8000. Se instala como app (PWA) desde el navegador. |
+| **Telegram** | `python -m dropi_max.telegram_bot` con tu token de @BotFather. Panel fijado que se actualiza solo. |
+| **Claude (escritorio o Claude Code)** | DROPI MAX es también un servidor MCP: `python -m dropi_max.mcp_server`. Claude usa sus herramientas junto al MCP de Dropi. |
 
-Panel de **solo lectura** que resume el estado de los pedidos COD y señala dónde se atoran las entregas (guías que no avanzan, novedades, devoluciones, errores de guía) para actuar antes de perder el envío.
+> Proyecto para la Hackathon MCP de Dropi. No es un producto oficial de Dropi. **Solo lectura**: no crea pedidos ni envía mensajes.
 
-Detalle completo, alcance y reglas: [HACKATHON.md](HACKATHON.md).
+## Qué hace (v0.1)
 
-## Estado
+- **Semáforo antes de confirmar**: huella del comprador en Dropi (`get_customer_fingerprint_profile`) + su historial en tu cuenta + tasa de entrega de su zona + duplicados → verde / amarillo / rojo con el motivo.
+- **Pedidos parados**: 225 estados de Dropi en 10 grupos con plazo y acción (novedad, última milla, guía sin salir…), ordenados por urgencia y dinero.
+- **Mapa de entregas**: tasa de entrega por estado, transportadora y estado+transportadora, en mapa (Leaflet + OpenStreetMap).
+- **Direcciones**: CP comprobado por colonia con SEPOMEX (o el catálogo de cada país), cobertura de Dropi, ubicación con Google Maps u OpenStreetMap y agencia más cercana (Ecuador). Solo se envía CP, colonia y municipio.
+- **Duplicados**: mismo comprador en menos de 48 h (clave anónima, nunca el teléfono).
+- **Impacto**: línea base observada y escenarios conservador / medio / alto con la fórmula visible.
+- **Asistente en lenguaje natural**: con Claude (`claude-opus-5-5`) si hay credenciales; si no, modo local por palabras clave.
 
-En desarrollo para la Hackathon MCP de Dropi.
+## Instalación
 
-## Reglas del repositorio
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env   # rellena lo que uses; nunca subas .env
+python -m dropi_max.server
+```
 
-- Sin secretos, tokens ni llaves en el código.
-- Sin datos personales de compradores.
-- Solo herramientas de lectura del MCP de Dropi.
+Fuentes de datos (`DROPI_MAX_SOURCE`):
+
+- `snapshot` (por defecto): **199 pedidos reales** exportados del MCP de Dropi con Claude el 2026-12-05, sin nombres, teléfonos, direcciones ni guías (`data/snapshot_raw.txt`), más 14 huellas reales de compradores guardadas por número de pedido (`data/fingerprints.json`).
+- `mcp`: MCP de Dropi en vivo con `DROPI_MCP_URL` y `DROPI_MCP_TOKEN`. **Por verificar**: depende de que Dropi dé URL y token para usar el MCP fuera de Claude.
+- `demo`: datos sintéticos rotulados **DEMO SIMULADA**.
+
+Claude para el asistente: `ant auth login` o `ANTHROPIC_API_KEY`.
+
+### Conectar DROPI MAX a Claude de escritorio
+
+En `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "dropi-max": {
+      "command": "C:/ruta/a/dropi--max/.venv/Scripts/python.exe",
+      "args": ["-m", "dropi_max.mcp_server"],
+      "cwd": "C:/ruta/a/dropi--max"
+    }
+  }
+}
+```
+
+### Archivos de direcciones (opcionales)
+
+- `data/sepomex.txt`: catálogo completo de códigos postales de Correos de México (formato TXT con `|`). Sin él se usa `data/sepomex_muestra.txt`, una muestra mínima.
+- `data/agencias_ec.csv`: agencias de la paquetería en Ecuador (`ciudad,provincia,agencia,direccion,lat,lon`). El archivo incluido es un ejemplo.
+- `data/cobertura_dropi.csv`: cobertura por municipio (`municipio,estado,transportadora`) si Dropi entrega el listado.
+
+## Pruebas
+
+```bash
+pip install pytest && python -m pytest -q
+```
+
+## Privacidad y seguridad
+
+- Sin secretos en el código: todo va en variables de entorno.
+- Los datos guardados no tienen nombres, teléfonos, direcciones ni guías. Los duplicados se detectan con una clave anónima.
+- A Claude y a los mapas solo llegan datos agregados o CP + colonia + municipio.
+- `create_order` está bloqueado en el cliente MCP de DROPI MAX.
+
+Detalle de lo que funciona y lo que no: [HACKATHON.md](HACKATHON.md). Guion del video: [GUION_VIDEO.md](GUION_VIDEO.md).

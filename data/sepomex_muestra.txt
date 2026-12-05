@@ -1,0 +1,10 @@
+# Muestra mínima con el formato de SEPOMEX (d_codigo|d_asenta|d_tipo_asenta|D_mnpio|d_estado), solo para la demo. Descarga el catálogo completo de Correos de México y guárdalo como data/sepomex.txt.
+64000|Monterrey Centro|Colonia|Monterrey|Nuevo León
+44100|Guadalajara Centro|Colonia|Guadalajara|Jalisco
+22000|Zona Centro|Colonia|Tijuana|Baja California
+72000|Centro|Colonia|Puebla|Puebla
+76000|Centro|Colonia|Querétaro|Querétaro
+58000|Centro|Colonia|Morelia|Michoacán de Ocampo
+25000|Zona Centro|Colonia|Saltillo|Coahuila de Zaragoza
+31000|Zona Centro|Colonia|Chihuahua|Chihuahua
+06000|Centro (Área 1)|Colonia|Cuauhtémoc|Ciudad de México

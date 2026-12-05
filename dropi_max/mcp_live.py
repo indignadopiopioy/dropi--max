@@ -1,0 +1,110 @@
+"""Conexión en vivo al MCP de Dropi (solo herramientas de lectura).
+
+Requiere DROPI_MCP_URL (servidor MCP por HTTP) y, si aplica, DROPI_MCP_TOKEN.
+Nunca llama a create_order. Descarta nombres, direcciones y guías al leer, y
+convierte el teléfono en una clave anónima antes de guardar nada.
+
+Estado: escrito contra el esquema real de las herramientas (probadas desde Claude
+el 2026-12-05), pero la conexión directa desde un servidor propio está POR VERIFICAR:
+depende de que Dropi entregue URL y token del MCP para uso fuera de Claude.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+from datetime import datetime, timedelta
+
+from .data import Dataset, Order, anon_key
+
+READ_ONLY_TOOLS = {
+    "list_orders", "get_order", "get_customer_fingerprint_profile", "quote_shipping", "search_cities",
+    "list_products", "list_statuses", "list_carriers", "list_departments", "list_categories",
+}
+
+
+def parse_toon(text: str) -> list[dict]:
+    """Interpreta la salida de texto del MCP de Dropi (formato tipo TOON/YAML)."""
+    lines = text.splitlines()
+    items: list[dict] = []
+    header = re.match(r"items\[\d+\]\{(.+)\}:", lines[0].strip()) if lines else None
+    if header:  # formato tabular: items[n]{a,b,c}:  fila,fila
+        keys = header.group(1).split(",")
+        for ln in lines[1:]:
+            if not ln.startswith("  ") or ln.startswith("   "):
+                continue
+            vals = next(iter(__import__("csv").reader([ln.strip()])))
+            if len(vals) == len(keys):
+                items.append(dict(zip(keys, vals)))
+        return items
+    cur = None
+    for ln in lines:
+        m = re.match(r"^  - (\w+): (.*)$", ln)
+        m2 = re.match(r"^    (\w+): (.*)$", ln)
+        if m:
+            cur = {m.group(1): m.group(2).strip('"')}
+            items.append(cur)
+        elif m2 and cur is not None:
+            cur[m2.group(1)] = m2.group(2).strip('"')
+    return items
+
+
+class DropiMCP:
+    def __init__(self, url: str | None = None, token: str | None = None):
+        self.url = url or os.environ["DROPI_MCP_URL"]
+        self.token = token or os.environ.get("DROPI_MCP_TOKEN", "")
+
+    async def call(self, tool: str, args: dict) -> str | dict:
+        if tool not in READ_ONLY_TOOLS:
+            raise PermissionError(f"{tool} no está permitido: DROPI MAX solo usa herramientas de lectura")
+        from mcp import ClientSession
+        from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
+
+        headers = {"Authorization": f"Bearer {self.token}"} if self.token else None
+        async with create_mcp_http_client(headers=headers) as http:
+            async with streamable_http_client(self.url, http_client=http) as (read, write, *_):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    res = await session.call_tool(tool, args)
+        if getattr(res, "structuredContent", None):
+            return res.structuredContent
+        return "\n".join(getattr(c, "text", "") for c in res.content)
+
+    async def list_orders(self, frm: str, until: str) -> list[dict]:
+        out, start = [], 0
+        while True:
+            res = await self.call("list_orders", {"from": frm, "until": until, "result_number": 100, "start": start})
+            rows = res.get("items", []) if isinstance(res, dict) else parse_toon(res)
+            out.extend(rows)
+            if len(rows) < 100:
+                return out
+            start += 100
+
+    async def fingerprint(self, phone: str) -> dict | None:
+        res = await self.call("get_customer_fingerprint_profile", {"phone": phone})
+        if isinstance(res, dict):
+            return res
+        if "No se encontró" in res:
+            return None
+        return {k: (int(v) if v.isdigit() else v) for k, v in re.findall(r"(\w+): (.+)", res)}
+
+
+def load_live(days: int = 60) -> Dataset:
+    async def run():
+        mcp = DropiMCP()
+        until = datetime.now().date() + timedelta(days=1)
+        rows = await mcp.list_orders(str(until - timedelta(days=days)), str(until))
+        orders = []
+        for r in rows:
+            phone = str(r.get("customer_phone", ""))
+            o = Order(str(r["order_id"]), r.get("status", ""), r.get("city", ""), r.get("shipping_company", ""),
+                      float(r.get("total") or 0), datetime.fromisoformat(str(r["created_at"])[:19]),
+                      anon_key(phone) if phone else "")
+            if o.status in ("PENDIENTE", "PENDIENTE CONFIRMACION") and phone:
+                o.fingerprint, o.fingerprint_checked = await mcp.fingerprint(phone), True
+            orders.append(o)  # el teléfono no se guarda: solo su clave anónima
+        return orders
+
+    orders = asyncio.run(run())
+    return Dataset(orders, "mcp", "DATOS REALES EN VIVO (MCP Dropi)", datetime.now(), f"Últimos {days} días.")

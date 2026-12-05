@@ -1,0 +1,150 @@
+"""Bot de Telegram de DROPI MAX. Ejecuta: python -m dropi_max.telegram_bot
+
+Variables: TELEGRAM_BOT_TOKEN (de @BotFather) y TELEGRAM_ALLOWED_IDS (IDs separados por coma).
+Solo lectura: no crea pedidos ni manda mensajes a clientes.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+
+from telegram import Update
+from telegram.constants import ParseMode
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
+
+from . import analytics as A
+from .assistant import ask
+from .data import load_dataset
+
+log = logging.getLogger("dropi_max.bot")
+ALLOWED = {int(x) for x in os.environ.get("TELEGRAM_ALLOWED_IDS", "").split(",") if x.strip()}
+REFRESH_MIN = int(os.environ.get("DROPI_MAX_REFRESH_MIN", "15"))
+STATE = {"ds": None, "panels": {}, "last": None}
+
+
+def ds():
+    if STATE["ds"] is None:
+        STATE["ds"] = load_dataset()
+    return STATE["ds"]
+
+
+def allowed(update: Update) -> bool:
+    return not ALLOWED or (update.effective_user and update.effective_user.id in ALLOWED)
+
+
+def panel_text() -> str:
+    d = ds()
+    s = A.summary(d)
+    sem = A.semaforo(d)
+    radar = A.radar(d)
+    g = {x["key"]: x["count"] for x in s["groups"]}
+    return (
+        f"📊 <b>DROPI MAX · panel en vivo</b>\n<i>{s['label']}</i>\n\n"
+        f"✅ Entrega: <b>{s['delivery_rate']} %</b> ({s['delivered']}/{s['closed']} cerrados)\n"
+        f"📦 Abiertos: <b>{s['open']}</b> · ${s['open_money']:,} MXN\n"
+        f"🕓 Por confirmar: <b>{len(sem)}</b> (🔴 {sum(r['level']=='rojo' for r in sem)} · 🟡 {sum(r['level']=='amarillo' for r in sem)})\n"
+        f"🚚 En tránsito: {g.get('transito', 0)} · Última milla: {g.get('ultima_milla', 0)}\n"
+        f"⚠️ Novedades: {g.get('novedad', 0)} · Fuera de plazo: {len(radar)}\n"
+        f"↩️ Devueltos: {g.get('devuelto', 0)} · Duplicados: {len(A.duplicates(d))}\n\n"
+        f"Actualiza cada {REFRESH_MIN} min · datos al {s['as_of'].replace('T', ' ')}"
+    )
+
+
+async def guard(update: Update) -> bool:
+    if not allowed(update):
+        await update.effective_message.reply_text("No autorizado.")
+        return False
+    return True
+
+
+async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if not await guard(update):
+        return
+    await update.message.reply_text(
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /impacto\n"
+        "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
+    )
+
+
+async def panel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if not await guard(update):
+        return
+    msg = await update.message.reply_text(panel_text(), parse_mode=ParseMode.HTML)
+    STATE["panels"][update.effective_chat.id] = msg.message_id
+    try:
+        await ctx.bot.pin_chat_message(update.effective_chat.id, msg.message_id, disable_notification=True)
+    except Exception:  # noqa: BLE001 - en chats privados fijar puede fallar
+        pass
+
+
+def _reply(fn_question: str):
+    async def handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+        if not await guard(update):
+            return
+        await update.message.reply_text(ask(ds(), fn_question)["answer"][:4000])
+    return handler
+
+
+async def direccion(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if not await guard(update):
+        return
+    await update.message.reply_text(ask(ds(), " ".join(ctx.args) or "direccion")["answer"][:4000])
+
+
+async def free_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if not await guard(update):
+        return
+    await update.message.chat.send_action("typing")
+    answer = await asyncio.to_thread(lambda: ask(ds(), update.message.text)["answer"])
+    await update.message.reply_text(answer[:4000])
+
+
+def _snapshot_keys():
+    return {o.order_id: o.status for o in ds().orders}
+
+
+async def refresher(app: Application):
+    """Cada REFRESH_MIN minutos relee los datos, edita el panel fijado y avisa solo de cambios."""
+    while True:
+        await asyncio.sleep(REFRESH_MIN * 60)
+        before = STATE["last"] or _snapshot_keys()
+        STATE["ds"] = await asyncio.to_thread(load_dataset)
+        after = _snapshot_keys()
+        STATE["last"] = after
+        new = [k for k in after if k not in before]
+        changed = [k for k in after if k in before and after[k] != before[k]]
+        for chat_id, msg_id in list(STATE["panels"].items()):
+            try:
+                await app.bot.edit_message_text(panel_text(), chat_id, msg_id, parse_mode=ParseMode.HTML)
+            except Exception as exc:  # noqa: BLE001
+                log.info("panel sin cambios o no editable: %s", exc)
+            if new or changed:
+                lines = [f"🆕 {len(new)} pedidos nuevos"] if new else []
+                lines += [f"🔄 {k}: {before[k]} → {after[k]}" for k in changed[:10]]
+                await app.bot.send_message(chat_id, "\n".join(lines))
+
+
+async def post_init(app: Application):
+    STATE["last"] = _snapshot_keys()
+    asyncio.create_task(refresher(app))
+
+
+def main():
+    logging.basicConfig(level=logging.INFO)
+    app = Application.builder().token(os.environ["TELEGRAM_BOT_TOKEN"]).post_init(post_init).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("panel", panel))
+    app.add_handler(CommandHandler("resumen", _reply("resumen")))
+    app.add_handler(CommandHandler("riesgo", _reply("¿qué confirmo hoy?")))
+    app.add_handler(CommandHandler("parados", _reply("¿qué está parado?")))
+    app.add_handler(CommandHandler("mapa", _reply("¿dónde pongo la pauta?")))
+    app.add_handler(CommandHandler("duplicados", _reply("duplicados")))
+    app.add_handler(CommandHandler("impacto", _reply("impacto")))
+    app.add_handler(CommandHandler("direccion", direccion))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, free_text))
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()

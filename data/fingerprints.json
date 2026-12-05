@@ -1,0 +1,17 @@
+{
+  "_nota": "Resultados reales de get_customer_fingerprint_profile (MCP de Dropi) del 2026-12-05 para pedidos pendientes. Se guardan por order_id, sin teléfono ni nombre.",
+  "6837550": {"buyer_type": "Esporádico", "risk_label": "Probable", "delivery_probability": 0, "return_probability": 100},
+  "6837356": {"buyer_type": "Esporádico", "risk_label": "Segura", "delivery_probability": 100, "return_probability": 0},
+  "6837246": null,
+  "6837239": {"buyer_type": "Esporádico", "risk_label": "Segura", "delivery_probability": 100, "return_probability": 0},
+  "6836976": null,
+  "6836602": null,
+  "6836458": null,
+  "6835649": null,
+  "6835411": {"buyer_type": "Esporádico", "risk_label": "Segura", "delivery_probability": 100, "return_probability": 0},
+  "6834838": {"buyer_type": "Ocasional", "risk_label": "Segura", "delivery_probability": 100, "return_probability": 0},
+  "6831955": {"buyer_type": "Sin Registro", "risk_label": "Sin Registro", "delivery_probability": 0, "return_probability": 0},
+  "6829665": {"buyer_type": "Sin Registro", "risk_label": "Sin Registro", "delivery_probability": 0, "return_probability": 0},
+  "6824753": {"buyer_type": "Esporádico", "risk_label": "Segura", "delivery_probability": 100, "return_probability": 0},
+  "6801995": {"buyer_type": "Esporádico", "risk_label": "Segura", "delivery_probability": 100, "return_probability": 0}
+}
