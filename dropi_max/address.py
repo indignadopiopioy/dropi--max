@@ -107,6 +107,9 @@ def verify(cp: str = "", colonia: str = "", municipio: str = "", country: str = 
         if not cp or len(cp) != 5 or not cp.isdigit():
             checks.append("El código postal debe tener 5 dígitos.")
             warn("error")
+        elif not rows and not (DATA_DIR / "sepomex.txt").exists():
+            checks.append(f"Colonia sin revisar: el CP {cp} no está en la muestra de SEPOMEX incluida "
+                          "(carga el catálogo completo de Correos de México como data/sepomex.txt).")
         elif not rows:
             checks.append(f"El CP {cp} no aparece en {sepomex_source()}.")
             warn("error")
@@ -119,7 +122,8 @@ def verify(cp: str = "", colonia: str = "", municipio: str = "", country: str = 
                 checks.append(f"CP {cp} válido: {', '.join(munis)}, {rows[0]['estado']}.")
             cols = [r["colonia"] for r in rows]
             if colonia:
-                if norm(colonia) in {norm(c) for c in cols}:
+                nc = norm(colonia)
+                if any(nc == norm(c) or (len(nc) >= 4 and (nc in norm(c).split() or nc in norm(c))) for c in cols):
                     checks.append(f"La colonia {colonia} corresponde al CP {cp}.")
                 else:
                     checks.append(f"La colonia {colonia} no está en el CP {cp}.")

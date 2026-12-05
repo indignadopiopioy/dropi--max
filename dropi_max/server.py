@@ -151,12 +151,10 @@ def api_impact():
 
 @app.get("/api/direccion")
 def api_address(cp: str = "", colonia: str = "", municipio: str = "", pais: str = "MX", mapas: bool = False):
-    """Por defecto solo datos del MCP de Dropi (search_cities + quote_shipping).
-    Fuentes externas (SEPOMEX, Google Maps, OpenStreetMap) solo si DROPI_MAX_FUENTES_EXTERNAS=1."""
-    if os.environ.get("DROPI_MAX_FUENTES_EXTERNAS") == "1":
-        return verify(cp, colonia, municipio, pais, mapas) | {"fuente": sepomex_source() + " (fuentes externas activadas)"}
-    from .direccion_mcp import verify_mcp
-    return verify_mcp(ds(), cp, colonia, municipio)
+    """MCP de Dropi primero (search_cities + quote_shipping) y, como apoyo, SEPOMEX / agencias / mapas.
+    El apoyo se apaga con DROPI_MAX_FUENTES_EXTERNAS=0."""
+    from .direccion_mcp import verify_completo
+    return verify_completo(ds(), cp, colonia, municipio, pais if pais != "MX" else None, mapas)
 
 
 class Ask(BaseModel):

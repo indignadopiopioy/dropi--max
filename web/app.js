@@ -272,7 +272,7 @@ const VIEWS = {
 
   async direccion() {
     await header();
-    view.innerHTML = `<p class="sub">Verificación con el MCP de Dropi: el municipio existe en Dropi, el CP corresponde a ese municipio y qué paqueterías entregan ahí, con su costo y tu tasa de entrega. Solo se usa CP, colonia y municipio.</p>
+    view.innerHTML = `<p class="sub">Primero el <b>MCP de Dropi</b>: el municipio existe, el CP es de ese municipio y qué paqueterías entregan ahí, con su costo y tu tasa de entrega. Luego el <b>apoyo</b>: SEPOMEX confirma la colonia (en Ecuador, la agencia Servientrega más cercana) y el mapa ubica la zona. Solo se usa CP, colonia y municipio.</p>
       <div class="card"><form class="addr">
         <input name="cp" placeholder="CP" value="64000"><input name="colonia" placeholder="Colonia" value="Centro">
         <input name="municipio" placeholder="Municipio" value="Monterrey">
@@ -281,11 +281,14 @@ const VIEWS = {
         <div class="result" id="res"></div></div>`;
     const run = async q => {
       $("#res").innerHTML = "<p class='muted'>Consultando a Dropi…</p>";
-      const r = await api("/api/direccion?" + q);
+      const r = await api("/api/direccion?" + q + "&mapas=1");
       const lvl = {ok: "verde", revisar: "amarillo", error: "rojo", sin_conexion: "n"}[r.level];
       const txt = {ok: "OK", revisar: "REVISAR", error: "ERROR", sin_conexion: "SIN CONEXIÓN"}[r.level];
       $("#res").innerHTML = `<span class="tag ${lvl}">${txt}</span>
-        <ul>${r.checks.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+        <h4 style="margin:10px 0 4px">MCP de Dropi</h4><ul>${(r.checks_mcp || r.checks).map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+        ${r.checks_apoyo && r.checks_apoyo.length ? `<h4 style="margin:10px 0 4px">Apoyo (SEPOMEX / agencias / mapa)</h4><ul>${r.checks_apoyo.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+        ${r.suggestion ? `<div class="tip">💡 ${esc(r.suggestion)}</div>` : ""}
+        ${r.geo ? `<p class="small">📍 Zona aproximada: ${esc(r.geo.label)} · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${r.geo.lat}&mlon=${r.geo.lon}#map=14/${r.geo.lat}/${r.geo.lon}">ver mapa</a></p>` : ""}
         ${r.opciones && r.opciones.length ? `<table class="tbl compact"><thead><tr><th>Paquetería</th><th>Envío</th><th>Tu entrega</th><th>Costo por entregado</th></tr></thead><tbody>
           ${r.opciones.map(o => `<tr class="${o.carrier === r.mejor ? "best" : ""}"><td><b>${esc(o.carrier)}</b></td><td>${money(o.costo)}</td>
           <td>${o.tasa != null ? o.tasa + " % <span class='muted small'>(" + o.cerrados + " " + esc(o.base || "") + ")</span>" : "—"}</td>

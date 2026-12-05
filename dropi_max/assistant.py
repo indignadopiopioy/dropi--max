@@ -116,15 +116,15 @@ def _tools(ds: Dataset):
     @beta_tool
     def verificar_direccion(cp: str, colonia: str = "", municipio: str = "") -> str:
         """Verifica con el MCP de Dropi que el municipio exista, que el CP sea de ese municipio y qué
-        paqueterías entregan ahí (costo y tu tasa de entrega). Solo CP, colonia y municipio.
+        paqueterías entregan ahí (costo y tu tasa de entrega); como apoyo, SEPOMEX confirma la colonia y da la agencia más cercana. Solo CP, colonia y municipio.
 
         Args:
             cp: código postal.
             colonia: colonia o barrio.
             municipio: municipio o alcaldía.
         """
-        from .direccion_mcp import verify_mcp
-        return json.dumps(verify_mcp(ds, cp, colonia, municipio), ensure_ascii=False)
+        from .direccion_mcp import verify_completo
+        return json.dumps(verify_completo(ds, cp, colonia, municipio), ensure_ascii=False)
 
     return [resumen, semaforo_pendientes, pedidos_parados, mapa_entregas, mejor_transportadora,
             dinero_por_cobrar, ganancia_por_producto, stock_proveedor, paqueteria_costo_entrega, reclamables,
@@ -178,8 +178,8 @@ def _ask_local(ds: Dataset, q: str) -> str:
         if not m:
             return "Escríbeme el código postal (5 dígitos), la colonia y el municipio. Ejemplo: 64000 Monterrey Centro, Monterrey"
         rest = [p.strip() for p in t[m.end():].split(",") if p.strip()]
-        from .direccion_mcp import verify_mcp
-        r = verify_mcp(ds, m.group(1), rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
+        from .direccion_mcp import verify_completo
+        r = verify_completo(ds, m.group(1), rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
         return "\n".join(["Dirección: " + r["level"].upper(), *("• " + c for c in r["checks"])]).strip()
     if any(k in t for k in ("confirm", "semáforo", "semaforo", "riesgo", "pendiente")):
         rows = A.semaforo(ds)

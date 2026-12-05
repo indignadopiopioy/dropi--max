@@ -93,10 +93,10 @@ def dropimax_impacto() -> str:
     return _j(A.impact(ds()))
 
 
-@server.tool(description="Verifica con el MCP de Dropi: municipio en Dropi, CP de ese municipio y paqueterías que entregan ahí (costo y tasa de entrega). Solo CP, colonia y municipio.")
+@server.tool(description="Verifica con el MCP de Dropi: municipio en Dropi, CP de ese municipio y paqueterías que entregan ahí (costo y tasa de entrega), con apoyo de SEPOMEX para la colonia y la agencia más cercana. Solo CP, colonia y municipio.")
 def dropimax_verificar_direccion(cp: str, colonia: str = "", municipio: str = "") -> str:
-    from .direccion_mcp import verify_mcp
-    return _j(verify_mcp(ds(), cp, colonia, municipio))
+    from .direccion_mcp import verify_completo
+    return _j(verify_completo(ds(), cp, colonia, municipio))
 
 
 if __name__ == "__main__":

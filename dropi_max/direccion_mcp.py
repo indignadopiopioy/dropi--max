@@ -149,3 +149,41 @@ def verify_mcp(ds: Dataset, cp: str, colonia: str = "", municipio: str = "") -> 
         client, fuente = CachedMCP(ds.cuenta), "respuestas reales guardadas del MCP de Dropi (demo sin conexión)"
     out = asyncio.run(_check(client, ds, cp, colonia, municipio))
     return out | {"fuente": fuente, "privacy": "Solo se usó CP, colonia y municipio. No se envió nombre, calle ni teléfono."}
+
+
+def externos_activos() -> bool:
+    """SEPOMEX, agencias (Servientrega en Ecuador) y mapas apoyan al MCP. Encendidos salvo DROPI_MAX_FUENTES_EXTERNAS=0."""
+    import os
+    return os.environ.get("DROPI_MAX_FUENTES_EXTERNAS", "1") != "0"
+
+
+def verify_completo(ds: Dataset, cp: str, colonia: str = "", municipio: str = "", pais: str | None = None,
+                    mapas: bool = False) -> dict:
+    """Primero el MCP de Dropi (municipio, CP y paqueterías que entregan); luego apoyo externo:
+    colonia del CP con SEPOMEX (o el catálogo de cada país), agencia más cercana y ubicación aproximada."""
+    from .address import sepomex_source, verify
+    pais = (pais or ds.pais or "MX").upper()
+    out = verify_mcp(ds, cp, colonia, municipio) if pais == "MX" else {
+        "level": "sin_conexion", "checks": ["Paqueterías de este país: se confirman con el MCP de Dropi en vivo."], "opciones": [],
+        "fuente": "", "privacy": "Solo se usó CP, colonia y municipio. No se envió nombre, calle ni teléfono."}
+    out["checks_mcp"] = list(out["checks"])
+    if not externos_activos():
+        out["checks_apoyo"] = []
+        return out
+    ext = verify(cp, colonia, municipio, pais, mapas)
+    # la cobertura la da el MCP (quote_shipping); del apoyo solo se toma colonia, ubicación y agencia
+    apoyo = [c for c in ext["checks"] if not c.startswith("Cobertura") and "listado de cobertura" not in c]
+    if pais == "MX" and out["level"] in ("ok", "revisar", "sin_conexion"):
+        order = ["sin_conexion", "ok", "revisar", "error"]
+        ext_level = "revisar" if (ext["level"] == "error" and out["level"] != "sin_conexion") else ext["level"]
+        if order.index(ext_level) > order.index(out["level"]):
+            out["level"] = ext_level
+    elif pais != "MX":
+        out["level"] = ext["level"]
+    out["checks_apoyo"] = apoyo
+    out["checks"] = out["checks_mcp"] + apoyo
+    out["suggestion"] = ext.get("suggestion")
+    out["geo"], out["nearest_agency"] = ext.get("geo"), ext.get("nearest_agency")
+    out["fuente"] = (out.get("fuente") or "MCP de Dropi") + " + apoyo: " + sepomex_source() + \
+        (" y agencias de la paquetería" if ext.get("nearest_agency") else "") + (f" y {ext['geo']['provider']}" if ext.get("geo") else "")
+    return out
