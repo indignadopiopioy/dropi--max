@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FF6B0B">
+<meta name="theme-color" content="#FF8A1F">
 <title>DROPI MAX</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/logo.svg">
@@ -11,30 +11,38 @@
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<aside class="rail">
-  <img src="/static/logo.svg" class="rail-logo" alt="DROPI MAX">
-  <nav>
-    <button data-view="inicio" class="active" title="Inicio"><span>◧</span><small>Inicio</small></button>
-    <button data-view="chat" title="Asistente"><span>✦</span><small>Asistente</small></button>
-    <button data-view="semaforo" title="Semáforo"><span>●</span><small>Semáforo</small></button>
-    <button data-view="radar" title="Parados"><span>⏱</span><small>Parados</small></button>
-    <button data-view="mapa" title="Mapa"><span>⌖</span><small>Mapa</small></button>
-    <button data-view="direccion" title="Direcciones"><span>⌂</span><small>Direcciones</small></button>
-    <button data-view="impacto" title="Impacto"><span>↗</span><small>Impacto</small></button>
+<aside class="side">
+  <div class="logo"><img src="/static/logo.svg" alt=""><span class="word">dropi</span><span class="max">MAX</span></div>
+  <div class="who"><div class="av-sm">DM</div><div><b>Copiloto Dropi</b><small id="who-sub">Cuenta conectada por MCP</small></div></div>
+  <nav class="menu">
+    <button data-view="inicio" class="active"><i>⌂</i>Inicio</button>
+    <button data-view="chat"><i>✦</i>Asistente IA</button>
+    <button data-view="semaforo"><i>◉</i>Confirmaciones <em class="new">Nuevo</em></button>
+    <button data-view="radar"><i>⏱</i>Seguimiento</button>
+    <button data-view="mapa"><i>⌖</i>Mapa de entregas</button>
+    <button data-view="direccion"><i>⌂</i>Direcciones</button>
+    <button data-view="impacto"><i>↗</i>Métricas</button>
   </nav>
+  <div class="side-foot">Solo lectura · sin datos personales</div>
 </aside>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><b>DROPI</b><span>MAX</span></div>
+    <button class="burger" onclick="document.body.classList.toggle('menu-open')">☰</button>
+    <div class="crumbs"><span>Panel</span><span>·</span><b>DROPI MAX</b><span class="pro">MCP</span></div>
+    <div class="title" id="title">Inicio</div>
     <div id="source" class="pill">cargando…</div>
-    <div class="spacer"></div>
-    <div id="clock" class="muted"></div>
     <button id="reload" class="ghost" title="Actualizar">⟳</button>
   </header>
   <main id="view"></main>
-  <footer class="foot">Proyecto para la Hackathon MCP de Dropi · solo lectura · sin datos personales de compradores · no es un producto oficial de Dropi</footer>
+  <footer class="foot">Proyecto para la Hackathon MCP de Dropi · <span id="clock"></span> · no es un producto oficial de Dropi</footer>
 </div>
-<nav class="tabbar"></nav>
+<a class="capacitate" href="https://github.com/indignadopiopioy/dropi--max" target="_blank" rel="noopener">¡Hackatón MCP!</a>
+<button class="fab" id="fab" title="Asistente">💬</button>
+<div class="widget" id="widget">
+  <div class="w-head"><div class="av-bot">🤖</div><div><b>DROPI MAX</b><small><span class="dot-on"></span> Logística IA · en línea</small></div><button class="w-x" id="wclose">×</button></div>
+  <div class="msgs" id="wmsgs"><div class="msg bot">Hola 👋 Pregúntame: ¿qué confirmo hoy?, ¿qué está parado?, o escribe un CP para verificarlo.</div></div>
+  <form class="composer" id="wform"><input id="wq" placeholder="Escribe un mensaje…" autocomplete="off"><button class="send">➤</button></form>
+</div>
 <script src="/static/vendor/leaflet/leaflet.js"></script>
 <script src="/static/app.js"></script>
 </body>
