@@ -1,0 +1,14 @@
+{
+  "_fuente": "list_products del MCP de Dropi (cuenta México), 2026-12-05. sale_price = lo que te cobra Dropi por el producto. Sin dato = no apareció en el catálogo.",
+  "moneda": "MXN",
+  "productos": {
+    "60450": {"nombre": "Lavadora Portátil Plegable TurboWash", "costo": 389, "precio_sugerido": 649, "stock": 18},
+    "90324": {"nombre": "Calentador de agua Electrico 3500W", "costo": 480, "precio_sugerido": 500, "stock": 76},
+    "21669": {"nombre": "Hombrera Almohadilla Térmica Con Calefac", "costo": 160, "precio_sugerido": 499, "stock": 904},
+    "37795": {"nombre": "Hombrera termica", "costo": 160, "precio_sugerido": 499, "stock": 43},
+    "24819": {"nombre": "Hombrera Termica con Calefaccion", "costo": 165, "precio_sugerido": 340, "stock": 13},
+    "26415": {"nombre": "Rodillera Termica Con Calefaccion", "costo": 140, "precio_sugerido": 599, "stock": 46},
+    "35940": {"nombre": "Rodillera térmica", "costo": 137, "precio_sugerido": 596, "stock": 80},
+    "46967": {"nombre": "Banda de Ejercicio Pro", "costo": null, "precio_sugerido": null, "stock": null}
+  }
+}

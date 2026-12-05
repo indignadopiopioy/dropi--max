@@ -84,7 +84,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not await guard(update):
         return
     await update.message.reply_text(
-        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /impacto · /cuenta\n"
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /cobro · /productos · /paqueterias · /impacto · /cuenta\n"
         "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
     )
 
@@ -162,6 +162,9 @@ def main():
     app.add_handler(CommandHandler("parados", _reply("¿qué está parado?")))
     app.add_handler(CommandHandler("mapa", _reply("¿dónde pongo la pauta?")))
     app.add_handler(CommandHandler("cuenta", cambiar_cuenta))
+    app.add_handler(CommandHandler("cobro", _reply("dinero por cobrar")))
+    app.add_handler(CommandHandler("productos", _reply("ganancia por producto")))
+    app.add_handler(CommandHandler("paqueterias", _reply("cotizar paqueterías")))
     app.add_handler(CommandHandler("reclamables", _reply("reclamables")))
     app.add_handler(CommandHandler("duplicados", _reply("duplicados")))
     app.add_handler(CommandHandler("impacto", _reply("impacto")))

@@ -66,6 +66,26 @@ def _tools(ds: Dataset):
         return json.dumps(A.best_carrier(ds, ciudad) or {"sin_datos": True}, ensure_ascii=False)
 
     @beta_tool
+    def dinero_por_cobrar() -> str:
+        """Dinero en camino y cobro esperado según la tasa de entrega histórica de cada estado y paquetería.
+        Incluye los pedidos con más dinero en riesgo."""
+        from . import negocio as N
+        return json.dumps(N.cobro(ds), ensure_ascii=False)
+
+    @beta_tool
+    def ganancia_por_producto() -> str:
+        """Por producto: pedidos cerrados, tasa de entrega, ganancia neta antes de publicidad (venta − costo Dropi −
+        envío − devoluciones), máximo a pagar de publicidad por pedido, stock y veredicto."""
+        from . import negocio as N
+        return json.dumps(N.productos(ds), ensure_ascii=False)
+
+    @beta_tool
+    def paqueteria_costo_entrega() -> str:
+        """Por destino cotizado: costo de cada paquetería, su tasa de entrega y el costo real por pedido entregado."""
+        from . import negocio as N
+        return json.dumps(N.paqueteria(ds), ensure_ascii=False)
+
+    @beta_tool
     def reclamables() -> str:
         """Pedidos que se pueden reclamar según las reglas configuradas por el vendedor:
         proveedor que no despachó en N días (con o sin guía) y pedidos estancados más de X días
@@ -159,6 +179,27 @@ def _ask_local(ds: Dataset, q: str) -> str:
         for r in rows[:10]:
             lines.append(f"{icon[r['level']]} {r['order_id']} · {r['city']} · {_money(r['total'])} → {r['action']}. {'; '.join(r['reasons'])}")
         return "\n".join(lines)
+    if any(k in t for k in ("cobr", "dinero", "efectivo", "caja")):
+        from . import negocio as N
+        c = N.cobro(ds)
+        e = c["en_camino"]
+        lines = [f"En camino: {e['pedidos']} pedidos por {_money(e['monto'])}. Cobro esperado: {_money(e['esperado'])} "
+                 f"(en riesgo {_money(e['monto'] - e['esperado'])}).",
+                 f"Por confirmar: {c['por_confirmar']['pedidos']} pedidos por {_money(c['por_confirmar']['monto'])}."]
+        lines += [f"• {g['label']}: {g['pedidos']} · {_money(g['monto'])} → esperas {_money(g['esperado'])}" for g in c["grupos"]]
+        return "\n".join(lines)
+    if any(k in t for k in ("producto", "ganancia", "utilidad", "margen", "rentab")):
+        from . import negocio as N
+        p = N.productos(ds)
+        lines = [f"Ganancia antes de publicidad (envío {p['envio_supuesto']} y devolución {p['retorno_supuesto']} supuestos):"]
+        for r in p["productos"][:8]:
+            g = f"{_money(r['ganancia_neta'])} · {_money(r['por_pedido'])} por pedido" if r.get("ganancia_neta") is not None else "sin costo"
+            lines.append(f"• {r['nombre']}: {r['tasa']} % entrega ({r['entregados']}/{r['cerrados']}) · {g} → {r['veredicto']}")
+        return "\n".join(lines)
+    if any(k in t for k in ("cotiz", "más barat", "mas barat", "costo de env", "paqueter")) and "con quién" not in t:
+        from . import negocio as N
+        q = N.paqueteria(ds)
+        return "\n".join(f"• {d['ciudad']}: {d['consejo']}" for d in q["destinos"]) or "No hay cotizaciones guardadas."
     if any(k in t for k in ("reclam", "cas ", "extravi", "no despach", "proveedor")):
         from . import reclamos as R
         r = R.reclamables(ds)

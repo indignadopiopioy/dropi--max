@@ -1,0 +1,97 @@
+# Producto de cada pedido, leído con get_order del MCP de Dropi el 2026-12-05. SOLO producto: sin nombre, teléfono ni dirección.
+# order_id|product_id|product_name|qty|unit_price
+6783064|24524|Camara Espejo Retrovisor Y Camara Revers|1|1199
+6780570|24524|Camara Espejo Retrovisor Y Camara Revers|1|1199
+6766523|90324|Calentador de agua Electrico 3500W|1|1299
+6759716|37795|Hombrera termica|1|599
+6759716|35940|Rodillera térmica|1|599
+6757884|90324|Calentador de agua Electrico 3500W|1|1299
+6754557|34621|ASIENTO DE GEL CON CUBIERTA DE TELA|2|674.5
+6753057|22237|Lavadora Secadora Plegable 6.7 Litros|1|1099
+6753035|22237|Lavadora Secadora Plegable 6.7 Litros|1|1099
+6370716|24819|Hombrera Termica con Calefaccion|1|949
+6370515|21669|Hombrera Almohadilla Térmica Con Calefac|1|620
+6370515|26415|Rodillera Termica Con Calefaccion|1|479
+6372679|24819|Hombrera Termica con Calefaccion|1|949
+6372679|26113|Rodillera Almohadilla Termica Rodilla|1|249
+6364651|21669|Hombrera Almohadilla Térmica Con Calefac|1|719
+6364651|26415|Rodillera Termica Con Calefaccion|1|479
+6357523|37795|Hombrera termica|1|949
+6355606|46963|Ejercitador Pelvico con pantalla|1|899
+6327615|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6325764|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6325760|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6324244|90324|Calentador de agua Electrico 3500W|1|1299
+6323737|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6323679|46967|Banda de Ejercicio Pro|1|949
+6322083|46967|Banda de Ejercicio Pro|1|949
+6316704|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6316715|26415|Rodillera Termica Con Calefaccion|1|200
+6316715|21669|Hombrera Almohadilla Térmica Con Calefac|1|899
+6316041|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6316008|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6315991|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6315929|90324|Calentador de agua Electrico 3500W|1|1299
+6312849|46967|Banda de Ejercicio Pro|1|949
+6312816|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6312814|46967|Banda de Ejercicio Pro|2|649.5
+6312811|90324|Calentador de agua Electrico 3500W|1|1299
+6311501|46967|Banda de Ejercicio Pro|1|949
+6311309|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6310140|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6309845|21669|Hombrera Almohadilla Térmica Con Calefac|1|899
+6309227|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6309182|60450|Lavadora Portátil Plegable TurboWash|2|849.5
+6307217|90324|Calentador de agua Electrico 3500W|1|1299
+6304949|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6304652|21669|Hombrera Almohadilla Térmica Con Calefac|1|899
+6304649|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6304646|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6302787|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6302512|90324|Calentador de agua Electrico 3500W|2|899.5
+6302487|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6302464|90324|Calentador de agua Electrico 3500W|1|1299
+6300488|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6300082|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6300062|46967|Banda de Ejercicio Pro|1|949
+6295633|60450|Lavadora Portátil Plegable TurboWash|3|663
+6294929|46967|Banda de Ejercicio Pro|1|899
+6292344|90324|Calentador de agua Electrico 3500W|2|749
+6292239|90324|Calentador de agua Electrico 3500W|1|1299
+6292188|46967|Banda de Ejercicio Pro|1|899
+6291435|21669|Hombrera Almohadilla Térmica Con Calefac|1|899
+6291756|21669|Hombrera Almohadilla Térmica Con Calefac|1|899
+6288754|46967|Banda de Ejercicio Pro|1|899
+6287855|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6287840|90324|Calentador de agua Electrico 3500W|1|1299
+6287819|21669|Hombrera Almohadilla Térmica Con Calefac|1|899
+6287499|90324|Calentador de agua Electrico 3500W|1|1299
+6284156|90324|Calentador de agua Electrico 3500W|2|899.5
+6284018|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6281902|60450|Lavadora Portátil Plegable TurboWash|2|1099
+6281886|37795|Hombrera termica|1|899
+6280958|37795|Hombrera termica|1|899
+6278048|90324|Calentador de agua Electrico 3500W|2|899.5
+6277829|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6277573|46967|Banda de Ejercicio Pro|1|899
+6274829|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6270407|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6270405|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6270399|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6265413|21669|Hombrera Almohadilla Térmica Con Calefac|1|749
+6265343|90324|Calentador de agua Electrico 3500W|2|899.5
+6265258|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6263315|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6262946|90324|Calentador de agua Electrico 3500W|1|1299
+6261148|90324|Calentador de agua Electrico 3500W|2|899.5
+6258111|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6258110|60450|Lavadora Portátil Plegable TurboWash|2|1099
+6258104|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6258103|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6258102|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6251977|21669|Hombrera Almohadilla Térmica Con Calefac|1|749
+6251963|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6249282|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6249214|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6249159|60450|Lavadora Portátil Plegable TurboWash|1|1099
+6248478|60450|Lavadora Portátil Plegable TurboWash|1|1099

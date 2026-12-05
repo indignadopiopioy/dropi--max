@@ -41,6 +41,24 @@ def dropimax_parados(limite: int = 20) -> str:
     return _j(A.radar(ds())[:limite])
 
 
+@server.tool(description="Dinero por cobrar: total en camino y cobro esperado según la tasa de entrega de cada estado y paquetería, y pedidos con más dinero en riesgo.")
+def dropimax_dinero_por_cobrar() -> str:
+    from . import negocio as N
+    return _j(N.cobro(ds()))
+
+
+@server.tool(description="Ganancia por producto: tasa de entrega, ganancia neta antes de publicidad y máximo que puedes pagar de publicidad por pedido.")
+def dropimax_ganancia_por_producto() -> str:
+    from . import negocio as N
+    return _j(N.productos(ds()))
+
+
+@server.tool(description="Paquetería por costo y entrega: costo cotizado por destino y costo real por pedido entregado (incluye devoluciones).")
+def dropimax_paqueteria_costo_entrega() -> str:
+    from . import negocio as N
+    return _j(N.paqueteria(ds()))
+
+
 @server.tool(description="Pedidos reclamables según reglas configurables: proveedor que no despachó en N días y pedidos estancados X días en un estatus antes de devolución.")
 def dropimax_reclamables(limite: int = 30) -> str:
     from . import reclamos as R

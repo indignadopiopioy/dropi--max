@@ -98,3 +98,11 @@ DROPI_MCP_URL_EC=...   DROPI_MCP_TOKEN_EC=...
 ```
 
 La app muestra un selector de cuenta arriba, cada cuenta usa su moneda y su propia bitácora de estatus, y en Telegram se cambia con `/cuenta ec`. Una cuenta sin conectar se muestra vacía y explicada, nunca con datos inventados. El servidor MCP para Claude usa la cuenta de `DROPI_MAX_CUENTA`.
+
+## Dinero por cobrar, ganancia por producto y paquetería por costo y entrega
+
+- **Dinero por cobrar** (`/api/cobro`, `/cobro`): dinero en camino × tasa de entrega histórica de su estado y paquetería = cobro esperado y dinero en riesgo.
+- **Ganancia por producto** (`/api/productos`, `/productos`): con `get_order` (solo producto, cantidad y precio) y `list_products` (costo Dropi y stock). Ganancia antes de publicidad y máximo que puedes pagar de publicidad por pedido.
+- **Paquetería por costo y entrega** (`/api/paqueterias`, `/paqueterias`): costo de `quote_shipping` + tasa de entrega de tus pedidos = costo real por pedido entregado.
+- Supuestos visibles: `DROPI_FLETE_RETORNO_<PAIS>` (México 400 MXN, sin verificar) y `DROPI_FLETE_ENVIO_<PAIS>` (por defecto, el promedio cotizado).
+- Muestra real en `data/productos_pedidos.txt` (90 pedidos cerrados), `data/productos_catalogo.json` y `data/cotizaciones.json` (6 destinos). En vivo se llenan solos poco a poco.

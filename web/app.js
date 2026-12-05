@@ -14,7 +14,7 @@ api("/api/cuentas").then(cs => {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let chatHistory = [];
 
-const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables"};
+const TITLES = {inicio: "Inicio", chat: "Asistente IA", semaforo: "Confirmaciones", radar: "Seguimiento de pedidos", mapa: "Mapa de entregas", direccion: "Análisis de dirección", impacto: "Métricas e impacto", reclamos: "Pedidos reclamables", cobro: "Dinero por cobrar", productos: "Ganancia por producto", paqueterias: "Paquetería por costo y entrega"};
 document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => go(b.dataset.view));
 $("#reload").onclick = async () => { await api("/api/recargar", {method: "POST"}); go(current); };
 
@@ -83,6 +83,63 @@ const VIEWS = {
       view.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
     };
     draw();
+  },
+
+  async cobro() {
+    await header();
+    const c = await api("/api/cobro");
+    const e = c.en_camino, pc = c.por_confirmar, pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+    view.innerHTML = `<div class="grid k4">
+        <div class="card kpi"><div class="ico b">🚚</div><div><div class="n">${money(e.monto)}</div><div class="l">En camino · ${e.pedidos} pedidos</div></div></div>
+        <div class="card kpi"><div class="ico g">💵</div><div><div class="n">${money(e.esperado)}</div><div class="l">Cobro esperado (${pct(e.esperado, e.monto)} %)</div></div></div>
+        <div class="card kpi"><div class="ico r">⚠</div><div><div class="n">${money(e.monto - e.esperado)}</div><div class="l">En riesgo de devolución</div></div></div>
+        <div class="card kpi"><div class="ico o">🕓</div><div><div class="n">${money(pc.monto)}</div><div class="l">Por confirmar · ${pc.pedidos} pedidos</div></div></div>
+      </div>
+      <div class="grid two">
+        <div class="card"><h3><span class="ic">▤</span>Por etapa</h3>
+          ${c.grupos.map(g => `<div class="bar"><span class="lab wide">${esc(g.label)} <span class="muted">· ${g.pedidos}</span></span>
+            <span class="track"><span class="fill" style="width:${pct(g.monto, Math.max(...c.grupos.map(x => x.monto)))}%"><span class="fill2" style="width:${pct(g.esperado, g.monto)}%"></span></span></span>
+            <span class="val wide">${money(g.esperado)}<small class="muted"> de ${money(g.monto)}</small></span></div>`).join("")}
+          <h3 style="margin-top:18px"><span class="ic">⇄</span>Por paquetería</h3>
+          ${c.paqueterias.map(g => `<div class="bar"><span class="lab wide">${esc(g.name)} <span class="muted">· ${g.pedidos}</span></span>
+            <span class="track"><span class="fill" style="width:${pct(g.monto, c.paqueterias[0].monto)}%"><span class="fill2" style="width:${pct(g.esperado, g.monto)}%"></span></span></span>
+            <span class="val wide">${money(g.esperado)}<small class="muted"> de ${money(g.monto)}</small></span></div>`).join("")}
+          <p class="muted small"><span class="sw o"></span> monto en camino · <span class="sw g"></span> cobro esperado</p></div>
+        <div class="card"><h3><span class="ic">⚠</span>Más dinero en riesgo</h3><div class="list">
+          ${c.riesgo.map(r => `<div class="row"><div class="av dot-${r.prob < 50 ? "rojo" : r.prob < 70 ? "amarillo" : "verde"}">${Math.round(r.prob)}%</div>
+            <div class="main"><div class="t1">Pedido ${r.order_id} · ${money(r.total)}</div>
+            <div class="t2">${esc(r.group)} · ${esc(r.city)} (${esc(r.state)}) · ${esc(r.carrier)}</div>
+            <div class="t2">Probabilidad de entrega ${r.prob} % según ${esc(r.base)}</div></div></div>`).join("")}</div></div>
+      </div><p class="muted small">${esc(c.nota)}</p>`;
+  },
+
+  async productos() {
+    await header();
+    const p = await api("/api/productos");
+    const cls = v => v.startsWith("Gana: ") ? "verde" : v.startsWith("Gana,") ? "amarillo" : v.startsWith("Pierde") ? "rojo" : "n";
+    view.innerHTML = `<p class="sub">Ganancia real de cada producto con tus pedidos cerrados, <b>antes de publicidad</b>. Envío ${money(p.envio_supuesto)} (promedio cotizado en Dropi) y devolución ${money(p.retorno_supuesto)} (supuesto).</p>
+      <div class="card"><table class="tbl"><thead><tr><th>Producto</th><th>Entrega</th><th>Ganancia neta</th><th>Por pedido</th><th>Máx. publicidad</th><th>Stock</th><th></th></tr></thead><tbody>
+      ${p.productos.map(r => `<tr><td><b>${esc(r.nombre)}</b><div class="muted small">${r.cerrados} cerrados · costo Dropi ${r.costo_unitario != null ? money(r.costo_unitario) : "—"}</div></td>
+        <td><div class="mini"><span style="width:${r.tasa}%" class="${r.tasa < 60 ? "low" : ""}"></span></div>${r.tasa} % <span class="muted">(${r.entregados}/${r.cerrados})</span></td>
+        <td class="${(r.ganancia_neta ?? 0) < 0 ? "neg" : ""}">${r.ganancia_neta != null ? money(r.ganancia_neta) : "—"}</td>
+        <td>${r.por_pedido != null ? money(r.por_pedido) : "—"}</td>
+        <td>${r.max_publicidad != null ? "<b>" + money(r.max_publicidad) + "</b>" : "—"}</td>
+        <td>${r.stock != null ? (r.stock < 20 ? `<span class="tag rojo">${r.stock} ¡poco!</span>` : r.stock) : "—"}</td>
+        <td><span class="tag ${cls(r.veredicto)}">${esc(r.veredicto)}</span></td></tr>`).join("")}
+      </tbody></table></div><p class="muted small">${esc(p.nota)}</p>`;
+  },
+
+  async paqueterias() {
+    await header();
+    const q = await api("/api/paqueterias");
+    view.innerHTML = `<p class="sub">La más barata no siempre es la que más te deja: una devolución cuesta ${money(q.retorno_supuesto)}. Aquí se junta el precio real de Dropi con lo que entrega cada paquetería en ese estado.</p>
+      <div class="grid three">${q.destinos.map(d => `<div class="card"><h3><span class="ic">📍</span>${esc(d.ciudad)} <span class="muted small">CP ${esc(d.cp)} · ${esc(d.estado)}</span></h3>
+        <table class="tbl compact"><thead><tr><th>Paquetería</th><th>Envío</th><th>Entrega</th><th>Costo por entregado</th></tr></thead><tbody>
+        ${d.opciones.map(o => `<tr class="${o.carrier === d.mejor ? "best" : ""}"><td><b>${esc(o.carrier)}</b>${o.carrier === d.mejor ? ' <span class="tag verde">Mejor</span>' : ""}</td><td>${money(o.costo)}</td>
+          <td>${o.tasa != null ? o.tasa + " %" : "—"}<div class="muted small">${o.cerrados ? o.cerrados + " cerrados · " + esc(o.base) : esc(o.base)}</div></td>
+          <td>${o.costo_por_entregado != null ? "<b>" + money(o.costo_por_entregado) + "</b>" : "—"}</td></tr>`).join("")}
+        </tbody></table><div class="tip">💡 ${esc(d.consejo)}</div></div>`).join("")}</div>
+      <p class="muted small">${esc(q.nota)} Pocos pedidos cerrados = señal, no verdad.</p>`;
   },
 
   async reclamos() {

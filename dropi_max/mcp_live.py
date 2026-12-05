@@ -104,7 +104,57 @@ def load_live(c=None, days: int = 60) -> Dataset:
             if o.status in ("PENDIENTE", "PENDIENTE CONFIRMACION") and phone:
                 o.fingerprint, o.fingerprint_checked = await mcp.fingerprint(phone), True
             orders.append(o)  # el teléfono no se guarda: solo su clave anónima
+
+        await enrich(mcp, orders, c.id if c else "mx")
         return orders
 
     orders = asyncio.run(run())
     return Dataset(orders, "mcp", f"DATOS REALES EN VIVO (MCP Dropi{' ' + c.nombre if c else ''})", datetime.now(), f"Últimos {days} días.")
+
+
+async def enrich(mcp: "DropiMCP", orders: list, cuenta: str, max_calls: int = 60) -> None:
+    """Guarda producto de los pedidos cerrados (get_order) y costo/stock de esos productos (list_products).
+
+    Solo se escriben order_id, producto, cantidad y precio. Nombre, teléfono y dirección se descartan.
+    Se hace poco a poco (max_calls por lectura) y queda en caché en data/.
+    """
+    from .data import DATA_DIR
+    from .statuses import group_of
+    items_file = DATA_DIR / f"productos_pedidos_live_{cuenta}.txt"
+    done = set()
+    if items_file.exists():
+        done = {ln.split("|")[0] for ln in items_file.read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")}
+    todo = [o.order_id for o in orders if o.order_id not in done
+            and group_of(o.status) in ("entregado", "devuelto", "devolucion_transito")][:max_calls]
+    new_lines, names = [], {}
+    for oid in todo:
+        res = await mcp.call("get_order", {"id": oid})
+        text = res if isinstance(res, str) else json.dumps(res)
+        m = re.search(r"items\[\d+\]\{[^}]*\}:\n((?:  .+\n?)+)", text)
+        if not m:
+            continue
+        for row in m.group(1).splitlines():
+            vals = next(iter(__import__("csv").reader([row.strip()])))
+            if len(vals) >= 4:
+                pid, pname, qty, price = vals[0], vals[1], vals[2], vals[3]
+                names[pid] = pname
+                new_lines.append(f"{oid}|{pid}|{pname.replace('|', ' ')}|{int(float(qty))}|{float(price)}")
+    if new_lines:
+        with items_file.open("a", encoding="utf-8") as f:
+            f.write("\n".join(new_lines) + "\n")
+    cat_file = DATA_DIR / f"productos_catalogo_live_{cuenta}.json"
+    cat = json.loads(cat_file.read_text(encoding="utf-8")) if cat_file.exists() else {"productos": {}}
+    for pid, pname in names.items():
+        if pid in cat["productos"]:
+            continue
+        res = await mcp.call("list_products", {"search": pname[:40], "get_stock": True, "page_size": 20})
+        text = res if isinstance(res, str) else json.dumps(res)
+        block = re.search(rf"- id: {pid}\n((?:    .+\n?)+)", text)
+        info = {"nombre": pname, "costo": None, "precio_sugerido": None, "stock": None}
+        if block:
+            for k_src, k_dst in (("sale_price", "costo"), ("suggested_price", "precio_sugerido"), ("stock", "stock")):
+                mm = re.search(rf"^    {k_src}: ([\d.]+)", block.group(1), re.M)
+                if mm:
+                    info[k_dst] = float(mm.group(1))
+        cat["productos"][pid] = info
+    cat_file.write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")

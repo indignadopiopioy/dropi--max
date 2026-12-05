@@ -94,3 +94,42 @@ def test_varias_cuentas(monkeypatch):
     ec = load_dataset("ec")
     assert ec.orders == [] and ec.source == "sin_conexion" and ec.moneda == "USD"
     assert len(load_dataset("mx").orders) == 199
+
+
+def test_enrich_guarda_solo_producto(tmp_path, monkeypatch):
+    import asyncio
+    from datetime import datetime
+    from dropi_max import data as D, mcp_live
+    from dropi_max.data import Order
+    monkeypatch.setattr(D, "DATA_DIR", tmp_path)
+    ORDER = ('order_id: "1"\nstatus: ENTREGADO\ncustomer:\n  name: Persona Inventada\n  phone: "5500000000"\n'
+             '  address: Calle Falsa 123\n  city: MONTERREY\nitems[1]{product_id,product_name,qty,unit_price,subtotal}:\n'
+             '  60450,Lavadora Portátil Plegable TurboWash,1,1099,1099\ntotal: 1099\n')
+    PRODS = ('items[1]:\n  - id: 60450\n    sku: LAV\n    name: Lavadora Portátil Plegable TurboWash\n    sale_price: 389\n'
+             '    suggested_price: 649\n    stock: 18\ncount: 1\n')
+
+    class Fake:
+        async def call(self, tool, args):
+            assert tool in mcp_live.READ_ONLY_TOOLS
+            return ORDER if tool == "get_order" else PRODS
+
+    asyncio.run(mcp_live.enrich(Fake(), [Order("1", "ENTREGADO", "MONTERREY", "AMPM", 1099, datetime(2026, 12, 1))], "mx"))
+    txt = (tmp_path / "productos_pedidos_live_mx.txt").read_text(encoding="utf-8")
+    assert txt.strip() == "1|60450|Lavadora Portátil Plegable TurboWash|1|1099.0"
+    assert "Persona" not in txt and "5500000000" not in txt and "Falsa" not in txt
+    import json
+    cat = json.loads((tmp_path / "productos_catalogo_live_mx.json").read_text(encoding="utf-8"))
+    assert cat["productos"]["60450"]["costo"] == 389.0 and cat["productos"]["60450"]["stock"] == 18.0
+
+
+def test_negocio_muestra_real():
+    from dropi_max import negocio as N
+    from dropi_max.data import load_dataset
+    d = load_dataset("mx")
+    c = N.cobro(d)
+    assert 0 < c["en_camino"]["esperado"] < c["en_camino"]["monto"]
+    p = N.productos(d)
+    lav = next(r for r in p["productos"] if r["id"] == "60450")
+    assert lav["cerrados"] == 41 and lav["ganancia_neta"] is not None
+    q = N.paqueteria(d)
+    assert all(x["opciones"] for x in q["destinos"])

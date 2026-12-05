@@ -1,0 +1,13 @@
+{
+  "_fuente": "quote_shipping del MCP de Dropi (cuenta México), 2026-12-05. Producto 90324 (Calentador), 1 pieza, precio 1299 MXN, contra entrega. null = la paquetería no cotizó ese destino.",
+  "moneda": "MXN",
+  "producto": "90324",
+  "destinos": [
+    {"ciudad": "MONTERREY", "cp": "64000", "costos": {"VELOCES": null, "AMPM": null, "AFIMEX": 259.02, "COORDI": 273.23, "QUALITY-POST": 264.7}},
+    {"ciudad": "GUADALAJARA", "cp": "44100", "costos": {"VELOCES": null, "AMPM": 262.39, "AFIMEX": null, "COORDI": 256.15, "QUALITY-POST": 264.7}},
+    {"ciudad": "TIJUANA", "cp": "22000", "costos": {"VELOCES": null, "AMPM": null, "AFIMEX": null, "COORDI": null, "QUALITY-POST": 287.9}},
+    {"ciudad": "PUEBLA", "cp": "72000", "costos": {"VELOCES": null, "AMPM": null, "AFIMEX": null, "COORDI": null, "QUALITY-POST": 264.7}},
+    {"ciudad": "CUAUHTÉMOC", "cp": "06000", "costos": {"VELOCES": 234.26, "AMPM": null, "AFIMEX": 259.02, "COORDI": 234.81, "QUALITY-POST": 243.82}},
+    {"ciudad": "QUERÉTARO", "cp": "76000", "costos": {"VELOCES": null, "AMPM": 254.4, "AFIMEX": 259.02, "COORDI": 263.62, "QUALITY-POST": 264.7}}
+  ]
+}

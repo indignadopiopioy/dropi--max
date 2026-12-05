@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from . import analytics as A
 from . import reclamos as R
+from . import negocio as N
 from .address import sepomex_source, verify
 from .assistant import ask
 from .cuentas import cuenta, cuentas
@@ -68,6 +69,21 @@ def api_semaforo():
 @app.get("/api/radar")
 def api_radar():
     return A.radar(ds())
+
+
+@app.get("/api/cobro")
+def api_cobro():
+    return N.cobro(ds())
+
+
+@app.get("/api/productos")
+def api_productos():
+    return N.productos(ds())
+
+
+@app.get("/api/paqueterias")
+def api_paqueterias():
+    return N.paqueteria(ds())
 
 
 @app.get("/api/reclamables")
