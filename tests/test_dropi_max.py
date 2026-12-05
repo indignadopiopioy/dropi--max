@@ -80,3 +80,17 @@ def test_reclamables_reglas_configurables(tmp_path, monkeypatch):
     cfg = R.save_config({"estancado": {"dias_por_grupo": {"transito": 10}}, "sin_salir": {"solo_habiles": False}})
     r = R.reclamables(ds, cfg, log={})
     assert {x["order_id"] for x in r["rows"]} == {"1", "2"}
+
+
+def test_varias_cuentas(monkeypatch):
+    from dropi_max.cuentas import cuenta, cuentas
+    from dropi_max.data import load_dataset
+    monkeypatch.setenv("DROPI_CUENTAS", "mx,ec")
+    monkeypatch.setenv("DROPI_MAX_SOURCE", "snapshot")
+    monkeypatch.delenv("DROPI_MCP_URL_EC", raising=False)
+    assert [c.id for c in cuentas()] == ["mx", "ec"]
+    assert cuenta("ec").moneda == "USD" and not cuenta("ec").conectada
+    assert "token" not in str(cuenta("ec").public()).lower()
+    ec = load_dataset("ec")
+    assert ec.orders == [] and ec.source == "sin_conexion" and ec.moneda == "USD"
+    assert len(load_dataset("mx").orders) == 199

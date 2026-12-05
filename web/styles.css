@@ -98,3 +98,6 @@ input,select,textarea{padding:11px 12px;border:1px solid #DDE1E7;border-radius:1
 .cfg .fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6274;font-weight:700}.cfg .fld input{font-weight:400}
 .cfg .btn{display:inline-block;text-align:center;text-decoration:none;margin-top:4px}.small{font-size:12px;line-height:1.5}
 @media(max-width:900px){.recl{grid-template-columns:1fr}}
+.acct{padding:7px 10px;border-radius:999px;font-weight:700;font-size:12.5px;border:1px solid var(--line);background:#fff;color:#2A2F3A}
+.card.empty{border:1px dashed var(--o);background:var(--ol);margin-bottom:16px}.card.empty p{margin:6px 0 0;color:#5B6274}
+@media(max-width:900px){.acct{max-width:30vw;font-size:11px;padding:6px 6px}}

@@ -1,7 +1,16 @@
 const $ = (s, el = document) => el.querySelector(s);
 const view = $("#view");
-const money = n => "$" + Math.round(n).toLocaleString("es-MX") + " MXN";
-const api = (p, o) => fetch(p, o).then(r => r.json());
+let CUENTA = localStorage.getItem("cuenta") || "", MONEDA = "MXN";
+const money = n => "$" + Math.round(n).toLocaleString("es-MX") + (MONEDA ? " " + MONEDA : "");
+const withAcct = p => CUENTA && p.startsWith("/api/") ? p + (p.includes("?") ? "&" : "?") + "cuenta=" + encodeURIComponent(CUENTA) : p;
+const api = (p, o) => fetch(withAcct(p), o).then(r => r.json());
+api("/api/cuentas").then(cs => {
+  const sel = $("#cuenta");
+  if (!cs.some(c => c.id === CUENTA)) CUENTA = cs[0].id;
+  sel.innerHTML = cs.map(c => `<option value="${c.id}" ${c.id === CUENTA ? "selected" : ""}>${c.bandera} ${esc(c.nombre)}${c.estado === "sin conectar" ? " · sin conectar" : ""}</option>`).join("");
+  sel.style.display = cs.length > 1 ? "" : "none";
+  sel.onchange = () => { CUENTA = sel.value; localStorage.setItem("cuenta", CUENTA); chatHistory = []; go(current); };
+});
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let chatHistory = [];
 
@@ -21,10 +30,13 @@ function go(v) {
 async function header() {
   const s = await api("/api/resumen");
   const el = $("#source");
-  el.textContent = s.source === "demo" ? "DEMO SIMULADA" : s.source === "mcp" ? "● En vivo · MCP Dropi" : "● Datos reales · sin datos personales"; el.title = s.label; el.classList.toggle("demo", s.source === "demo");
+  MONEDA = s.moneda || "";
+  el.textContent = s.source === "demo" ? "DEMO SIMULADA" : s.source === "sin_conexion" ? "Cuenta sin conectar" : s.source === "mcp" ? (s.total ? "● En vivo · MCP Dropi" : "Sin conexión al MCP") : "● Datos reales · sin datos personales"; el.title = s.label;
+  el.classList.toggle("demo", s.source === "demo" || s.source === "sin_conexion" || (s.source === "mcp" && !s.total));
+  if (!s.total) setTimeout(() => view.insertAdjacentHTML("afterbegin", `<div class="card empty"><b>${esc(s.label)}</b><p>${esc(s.notes)}</p></div>`), 0);
   $("#clock").textContent = "Datos al " + s.as_of.replace("T", " ") + " · se actualiza cada " + s.refresh_min + " min";
   api("/api/reclamables").then(r => { $("#recl-n").textContent = r.total; });
-  $("#who-sub").textContent = s.source === "demo" ? "Modo demo" : "Cuenta México · MCP Dropi";
+  $("#who-sub").textContent = s.source === "demo" ? "Modo demo" : "Cuenta " + ({MX: "México", EC: "Ecuador"}[s.pais] || s.pais) + " · MCP Dropi";
   return s;
 }
 
@@ -105,7 +117,7 @@ const VIEWS = {
                 <span class="muted">Más de X días en un estatus:</span>
                 ${Object.keys(GL).map(g => `<span class="inl">${GL[g]} <input type="number" name="e_${g}" min="0" max="90" value="${cfg.estancado.dias_por_grupo[g] ?? 5}"> días</span>`).join("")}
                 <span class="inl"><input type="checkbox" name="e_hab" ${cfg.estancado.solo_habiles ? "checked" : ""}> solo días hábiles</span></label>
-              <button class="btn">Guardar y recalcular</button> <a class="btn blue" href="/api/reclamables.csv">⬇ Descargar CSV</a>
+              <button class="btn">Guardar y recalcular</button> <a class="btn blue" href="${withAcct("/api/reclamables.csv")}">⬇ Descargar CSV</a>
               <p class="muted small">El MCP de Dropi no da la fecha del último cambio de estatus. DROPI MAX la aprende sola: cada vez que lee tus pedidos anota cuándo cambió cada uno. Mientras no tenga ese historial, cuenta desde la creación del pedido y lo indica. ${data.con_historial} de ${data.total} ya tienen historial.</p>
             </form></div>
         </div>`;
@@ -158,7 +170,7 @@ const VIEWS = {
     view.innerHTML = `<p class="sub">CP comprobado por colonia con el catálogo postal oficial (SEPOMEX en México), cobertura de Dropi, ubicación con Google Maps u OpenStreetMap y agencia más cercana. Solo se usa CP, colonia y municipio.</p>
       <div class="card"><form class="addr">
         <input name="cp" placeholder="CP" value="64000"><input name="colonia" placeholder="Colonia" value="Monterrey Centro">
-        <input name="municipio" placeholder="Municipio" value="Monterrey"><select name="pais"><option>MX</option><option>EC</option></select>
+        <input name="municipio" placeholder="Municipio" value="Monterrey"><select name="pais"><option ${MONEDA !== "USD" ? "selected" : ""}>MX</option><option ${MONEDA === "USD" ? "selected" : ""}>EC</option></select>
         <button class="btn">Verificar</button></form><div class="result" id="res"></div></div>`;
     $("form.addr").onsubmit = async e => {
       e.preventDefault();

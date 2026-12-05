@@ -90,9 +90,9 @@ class DropiMCP:
         return {k: (int(v) if v.isdigit() else v) for k, v in re.findall(r"(\w+): (.+)", res)}
 
 
-def load_live(days: int = 60) -> Dataset:
+def load_live(c=None, days: int = 60) -> Dataset:
     async def run():
-        mcp = DropiMCP()
+        mcp = DropiMCP(c.mcp_url, c.mcp_token) if c else DropiMCP()
         until = datetime.now().date() + timedelta(days=1)
         rows = await mcp.list_orders(str(until - timedelta(days=days)), str(until))
         orders = []
@@ -107,4 +107,4 @@ def load_live(days: int = 60) -> Dataset:
         return orders
 
     orders = asyncio.run(run())
-    return Dataset(orders, "mcp", "DATOS REALES EN VIVO (MCP Dropi)", datetime.now(), f"Últimos {days} días.")
+    return Dataset(orders, "mcp", f"DATOS REALES EN VIVO (MCP Dropi{' ' + c.nombre if c else ''})", datetime.now(), f"Últimos {days} días.")

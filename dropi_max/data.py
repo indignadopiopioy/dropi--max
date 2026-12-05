@@ -46,6 +46,10 @@ class Dataset:
     label: str                # texto visible en la app
     as_of: datetime           # "ahora" para calcular días parados
     notes: str = ""
+    cuenta: str = "mx"
+    pais: str = "MX"
+    moneda: str = "MXN"
+    flete_retorno: float | None = 400
 
 
 def anon_key(phone: str) -> str:
@@ -97,16 +101,24 @@ def load_demo(seed: int = 7) -> Dataset:
     return Dataset(orders, "demo", "DEMO SIMULADA (datos sintéticos)", now, "Datos inventados para enseñar la app sin conexión.")
 
 
-def load_dataset() -> Dataset:
+def _tag(ds: Dataset, c) -> Dataset:
+    ds.cuenta, ds.pais, ds.moneda, ds.flete_retorno = c.id, c.pais, c.moneda, c.flete_retorno
+    return ds
+
+
+def load_dataset(cuenta_id: str | None = None) -> Dataset:
+    from .cuentas import cuenta
+    c = cuenta(cuenta_id)
     mode = os.environ.get("DROPI_MAX_SOURCE", "snapshot").lower()
-    if mode == "mcp":
+    if mode == "mcp" and c.conectada:
         from .mcp_live import load_live  # import tardío: solo si hay MCP configurado
         try:
-            return load_live()
-        except Exception as exc:  # noqa: BLE001 - se informa en la app
-            ds = load_demo()
-            ds.notes = f"No se pudo leer el MCP de Dropi ({exc}). Se muestra DEMO SIMULADA."
-            return ds
-    if mode == "demo":
-        return load_demo()
-    return load_snapshot()
+            return _tag(load_live(c), c)
+        except Exception as exc:  # noqa: BLE001 - se informa en la app (sin mostrar URL ni token)
+            return _tag(Dataset([], "mcp", f"{c.nombre}: sin conexión", datetime.now(),
+                                f"No se pudo leer el MCP de Dropi de {c.nombre} ({type(exc).__name__})."), c)
+    if c.id == "mx":
+        return _tag(load_demo() if mode == "demo" else load_snapshot(), c)
+    # Otro país sin MCP configurado: vacío y explicado, nunca datos inventados como reales.
+    return _tag(Dataset([], "sin_conexion", f"{c.nombre}: cuenta sin conectar", datetime.now(),
+                        f"Conecta tu MCP de Dropi {c.nombre}: pon DROPI_MCP_URL_{c.id.upper()} y DROPI_MCP_TOKEN_{c.id.upper()} en el archivo .env."), c)

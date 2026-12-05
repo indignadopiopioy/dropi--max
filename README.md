@@ -85,3 +85,16 @@ Apartado **Reclamables** en la app, `/reclamables` en Telegram y la herramienta 
 - La configuración se guarda en `data/reclamos_config.json` (local, no cambia nada en Dropi). Exporta la lista en CSV desde `/api/reclamables.csv` para el reclamo por CAS.
 - El MCP de Dropi no da la fecha del último cambio de estatus (`updated_at` de `get_order` se actualiza solo). DROPI MAX guarda su propia bitácora en `data/estado_log.json` (solo número de pedido, estatus y fecha) y, mientras no vea un cambio, cuenta los días desde la creación del pedido y lo indica.
 - Solo marca pedidos: no abre reclamos ni cambia nada en Dropi.
+
+## Varias cuentas (México, Ecuador y más)
+
+Claude solo deja conectar un MCP de Dropi a la vez, pero DROPI MAX puede leer varias cuentas. En `.env`:
+
+```
+DROPI_MAX_SOURCE=mcp
+DROPI_CUENTAS=mx,ec
+DROPI_MCP_URL_MX=...   DROPI_MCP_TOKEN_MX=...
+DROPI_MCP_URL_EC=...   DROPI_MCP_TOKEN_EC=...
+```
+
+La app muestra un selector de cuenta arriba, cada cuenta usa su moneda y su propia bitácora de estatus, y en Telegram se cambia con `/cuenta ec`. Una cuenta sin conectar se muestra vacía y explicada, nunca con datos inventados. El servidor MCP para Claude usa la cuenta de `DROPI_MAX_CUENTA`.

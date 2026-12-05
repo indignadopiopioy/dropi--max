@@ -97,8 +97,9 @@ def _days(start: datetime, end: datetime, habiles: bool) -> float:
 
 def update_log(ds: Dataset) -> dict:
     """Anota cuándo DROPI MAX vio cada estatus por primera vez. Devuelve la bitácora."""
+    log_file = LOG_FILE if ds.cuenta == "mx" else LOG_FILE.with_name(f"estado_log_{ds.cuenta}.json")
     try:
-        log = json.loads(LOG_FILE.read_text(encoding="utf-8"))
+        log = json.loads(log_file.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         log = {}
     now = ds.as_of.isoformat(timespec="minutes")
@@ -113,7 +114,7 @@ def update_log(ds: Dataset) -> dict:
             changed = True
     if changed:
         try:
-            LOG_FILE.write_text(json.dumps(log, ensure_ascii=False), encoding="utf-8")
+            log_file.write_text(json.dumps(log, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass
     return log

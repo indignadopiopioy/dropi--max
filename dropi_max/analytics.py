@@ -8,7 +8,7 @@ from .data import Dataset, Order
 from .geo import STATE_CENTROIDS, state_of
 from .statuses import GROUPS, group_of
 
-RETURN_FREIGHT_MXN = 400  # hipótesis de Marcelino, sin verificar
+RETURN_FREIGHT_MXN = 400  # hipótesis de Marcelino, sin verificar (México)
 
 
 def _age_days(o: Order, ds: Dataset) -> float:
@@ -35,7 +35,7 @@ def summary(ds: Dataset) -> dict:
     rate, ok, n = delivery_rate(ds.orders)
     open_orders = [o for o in ds.orders if GROUPS[group_of(o.status)]["open"]]
     today = [o for o in ds.orders if o.created_at.date() == (ds.as_of - timedelta(hours=8)).date()]
-    return {
+    return {"cuenta": ds.cuenta, "moneda": ds.moneda, "pais": ds.pais,
         "source": ds.source, "label": ds.label, "as_of": ds.as_of.isoformat(timespec="minutes"), "notes": ds.notes,
         "total": len(ds.orders),
         "groups": [{"key": k, "label": GROUPS[k]["label"], "count": groups.get(k, 0), "money": round(money.get(k, 0))}
@@ -192,13 +192,16 @@ def impact(ds: Dataset) -> dict:
     if rate is None:
         return {"available": False}
     returns = n - ok
+    FLETE = ds.flete_retorno or 0
     per100 = round(100 * returns / n, 1)
     scenarios = []
     for name, pct in (("Conservador", 10), ("Medio", 15), ("Alto", 20)):
         saved = per100 * pct / 100
         scenarios.append({"name": name, "rescue_pct": pct, "extra_per_100": round(saved, 1),
-                          "new_rate": round(rate + saved, 1), "freight_saved_per_100": round(saved * RETURN_FREIGHT_MXN)})
+                          "new_rate": round(rate + saved, 1), "freight_saved_per_100": round(saved * FLETE)})
     return {"available": True, "rate": rate, "delivered": ok, "closed": n, "returns": returns,
-            "returns_per_100": per100, "freight_per_100": round(per100 * RETURN_FREIGHT_MXN),
-            "freight_assumption": RETURN_FREIGHT_MXN, "scenarios": scenarios,
-            "formula": "Entregas extra = devoluciones × tasa de rescate. Las tasas de rescate y el flete de 400 MXN son supuestos."}
+            "returns_per_100": per100, "freight_per_100": round(per100 * FLETE),
+            "freight_assumption": FLETE, "scenarios": scenarios,
+            "moneda": ds.moneda,
+            "formula": "Entregas extra = devoluciones × tasa de rescate. Las tasas de rescate y el flete de retorno "
+                       + (f"de {FLETE:g} {ds.moneda} son supuestos." if FLETE else "son supuestos (pon tu flete en DROPI_FLETE_RETORNO_" + ds.cuenta.upper() + ").")}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from contextvars import ContextVar
 import time
 from pathlib import Path
 
@@ -14,19 +15,44 @@ from . import analytics as A
 from . import reclamos as R
 from .address import sepomex_source, verify
 from .assistant import ask
+from .cuentas import cuenta, cuentas
 from .data import load_dataset
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="DROPI MAX", version="0.1")
 
-_cache = {"ds": None, "t": 0.0}
+_cache: dict[str, tuple] = {}
 REFRESH_SECONDS = int(os.environ.get("DROPI_MAX_REFRESH_MIN", "15")) * 60
 
 
+_current: ContextVar[str | None] = ContextVar("cuenta", default=None)
+
+
 def ds():
-    if _cache["ds"] is None or time.time() - _cache["t"] > REFRESH_SECONDS:
-        _cache["ds"], _cache["t"] = load_dataset(), time.time()
-    return _cache["ds"]
+    cid = cuenta(_current.get()).id
+    hit = _cache.get(cid)
+    if hit is None or time.time() - hit[1] > REFRESH_SECONDS:
+        hit = _cache[cid] = (load_dataset(cid), time.time())
+        R.update_log(hit[0])  # bitácora propia de cambios de estatus en cada lectura
+    return hit[0]
+
+
+@app.middleware("http")
+async def pick_account(request, call_next):
+    """Cada petición puede elegir cuenta con ?cuenta=mx|ec."""
+    _current.set(request.query_params.get("cuenta") or None)
+    return await call_next(request)
+
+
+@app.get("/api/cuentas")
+def api_cuentas():
+    mode = os.environ.get("DROPI_MAX_SOURCE", "snapshot").lower()
+    out = []
+    for c in cuentas():
+        live = mode == "mcp" and c.conectada
+        out.append(c.public() | {"estado": "en vivo" if live else ("muestra real" if c.id == "mx" and mode != "demo" else
+                                                                    "demo" if c.id == "mx" else "sin conectar")})
+    return out
 
 
 @app.get("/api/resumen")
@@ -105,7 +131,7 @@ def api_ask(body: Ask):
 
 @app.post("/api/recargar")
 def api_reload():
-    _cache["ds"] = None
+    _cache.pop(cuenta(_current.get()).id, None)
     return {"ok": True}
 
 

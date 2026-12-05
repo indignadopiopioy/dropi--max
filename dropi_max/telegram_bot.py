@@ -20,13 +20,29 @@ from .data import load_dataset
 log = logging.getLogger("dropi_max.bot")
 ALLOWED = {int(x) for x in os.environ.get("TELEGRAM_ALLOWED_IDS", "").split(",") if x.strip()}
 REFRESH_MIN = int(os.environ.get("DROPI_MAX_REFRESH_MIN", "15"))
-STATE = {"ds": None, "panels": {}, "last": None}
+STATE = {"ds": None, "panels": {}, "last": None, "cuenta": None}
 
 
 def ds():
     if STATE["ds"] is None:
-        STATE["ds"] = load_dataset()
+        STATE["ds"] = load_dataset(STATE["cuenta"])
     return STATE["ds"]
+
+
+async def cambiar_cuenta(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """/cuenta para ver las cuentas, /cuenta ec para cambiar."""
+    if not await guard(update):
+        return
+    from .cuentas import cuenta, cuentas
+    cs = cuentas()
+    if ctx.args:
+        STATE["cuenta"] = cuenta(ctx.args[0]).id
+        STATE["ds"], STATE["last"] = None, None
+        STATE["last"] = _snapshot_keys()
+    actual = cuenta(STATE["cuenta"]).id
+    await update.message.reply_text("Cuentas de Dropi:\n" + "\n".join(
+        f"{'👉' if c.id == actual else '  '} {c.bandera} {c.nombre} ({c.id}){'' if c.conectada else ' · sin conectar'}" for c in cs)
+        + "\n\nCambia con /cuenta " + (cs[-1].id if cs else "mx"))
 
 
 def allowed(update: Update) -> bool:
@@ -68,7 +84,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not await guard(update):
         return
     await update.message.reply_text(
-        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /impacto\n"
+        "Hola, soy DROPI MAX 🚀\n/panel panel en vivo\n/resumen · /riesgo · /parados · /mapa · /duplicados · /reclamables · /impacto · /cuenta\n"
         "/direccion 64000 Monterrey Centro, Monterrey\nO pregúntame en texto libre."
     )
 
@@ -115,7 +131,7 @@ async def refresher(app: Application):
     while True:
         await asyncio.sleep(REFRESH_MIN * 60)
         before = STATE["last"] or _snapshot_keys()
-        STATE["ds"] = await asyncio.to_thread(load_dataset)
+        STATE["ds"] = await asyncio.to_thread(load_dataset, STATE["cuenta"])
         after = _snapshot_keys()
         STATE["last"] = after
         new = [k for k in after if k not in before]
@@ -145,6 +161,7 @@ def main():
     app.add_handler(CommandHandler("riesgo", _reply("¿qué confirmo hoy?")))
     app.add_handler(CommandHandler("parados", _reply("¿qué está parado?")))
     app.add_handler(CommandHandler("mapa", _reply("¿dónde pongo la pauta?")))
+    app.add_handler(CommandHandler("cuenta", cambiar_cuenta))
     app.add_handler(CommandHandler("reclamables", _reply("reclamables")))
     app.add_handler(CommandHandler("duplicados", _reply("duplicados")))
     app.add_handler(CommandHandler("impacto", _reply("impacto")))
