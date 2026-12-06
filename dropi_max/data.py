@@ -135,6 +135,10 @@ def _tag(ds: Dataset, c) -> Dataset:
     return ds
 
 
+ULTIMA_BUENA: dict[str, Dataset] = {}        # última lectura buena del MCP por cuenta (solo en memoria)
+ESTADO_CONEXION: dict[str, dict] = {}
+
+
 def load_dataset(cuenta_id: str | None = None) -> Dataset:
     from .cuentas import cuenta
     c = cuenta(cuenta_id)
@@ -142,10 +146,22 @@ def load_dataset(cuenta_id: str | None = None) -> Dataset:
     if mode == "mcp" and c.conectada:
         from .mcp_live import load_live  # import tardío: solo si hay MCP configurado
         try:
-            return _tag(load_live(c), c)
+            d = _tag(load_live(c), c)
+            ULTIMA_BUENA[c.id] = d
+            ESTADO_CONEXION[c.id] = {"ok": True, "desde": datetime.now()}
+            return d
         except Exception as exc:  # noqa: BLE001 - se informa en la app (sin mostrar URL ni token)
-            return _tag(Dataset([], "mcp", f"{c.nombre}: sin conexión", datetime.now(),
-                                f"No se pudo leer el MCP de Dropi de {c.nombre} ({type(exc).__name__})."), c)
+            prev = ESTADO_CONEXION.get(c.id, {})
+            ESTADO_CONEXION[c.id] = {"ok": False, "desde": prev.get("desde") if prev.get("ok") is False else datetime.now(),
+                                     "error": type(exc).__name__}
+            buena = ULTIMA_BUENA.get(c.id)
+            if buena:  # se siguen mostrando los últimos datos buenos mientras se reconecta sola
+                return Dataset(buena.orders, "mcp", f"{buena.label} · reconectando…", buena.as_of,
+                               f"Sin respuesta del MCP de Dropi desde {ESTADO_CONEXION[c.id]['desde']:%H:%M}. Datos de la última "
+                               f"lectura buena ({buena.as_of:%H:%M}). DROPI MAX reintenta solo cada minuto.",
+                               buena.cuenta, buena.pais, buena.moneda, buena.flete_retorno)
+            return _tag(Dataset([], "mcp", f"{c.nombre}: reconectando…", datetime.now(),
+                                f"No se pudo leer el MCP de Dropi de {c.nombre}. DROPI MAX reintenta solo cada minuto."), c)
     if c.id == "mx":
         return _tag(load_demo() if mode == "demo" else load_snapshot(), c)
     # Otro país sin MCP configurado: vacío y explicado, nunca datos inventados como reales.

@@ -29,6 +29,10 @@ Funciona en tres sitios con la misma lógica:
 - **Impacto**: línea base observada y escenarios conservador / medio / alto con la fórmula visible.
 - **Asistente en lenguaje natural**: con Claude (`claude-opus-5-5`) si hay credenciales; si no, modo local por palabras clave.
 
+## Conexión que se recupera sola
+
+Si la sesión del MCP de Dropi vence o la red falla, DROPI MAX reintenta cada llamada (`DROPI_MAX_REINTENTOS`, 4 por defecto), sigue mostrando la última lectura buena marcada como "reconectando", vuelve a intentar cada minuto y avisa por Telegram cuando se pierde y cuando se recupera. Si Dropi revoca la llave (token) del todo, hay que generar otra: eso no lo puede hacer la app.
+
 ## Instalación
 
 ```bash

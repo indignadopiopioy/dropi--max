@@ -32,7 +32,9 @@ _current: ContextVar[str | None] = ContextVar("cuenta", default=None)
 def ds():
     cid = cuenta(_current.get()).id
     hit = _cache.get(cid)
-    if hit is None or time.time() - hit[1] > REFRESH_SECONDS:
+    from .data import ESTADO_CONEXION
+    caido = ESTADO_CONEXION.get(cid, {}).get("ok") is False
+    if hit is None or time.time() - hit[1] > (60 if caido else REFRESH_SECONDS):  # sin conexión: reintenta cada minuto
         hit = _cache[cid] = (load_dataset(cid), time.time())
         R.update_log(hit[0])  # bitácora propia de cambios de estatus en cada lectura
     return hit[0]

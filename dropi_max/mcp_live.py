@@ -18,6 +18,12 @@ from datetime import datetime, timedelta
 
 from .data import Dataset, Order, anon_key
 
+class ConexionMCPError(RuntimeError):
+    """El MCP de Dropi no respondió (red, sesión vencida o token revocado). Nunca lleva URL ni token."""
+
+
+SESION_VENCIDA = re.compile(r"sesi[oó]n MCP no v[aá]lida|token has been revoked|unauthorized|token expired", re.I)
+
 READ_ONLY_TOOLS = {
     "list_orders", "get_order", "get_customer_fingerprint_profile", "quote_shipping", "search_cities",
     "list_products", "list_statuses", "list_carriers", "list_departments", "list_categories",
@@ -56,8 +62,25 @@ class DropiMCP:
         self.token = token or os.environ.get("DROPI_MCP_TOKEN", "")
 
     async def call(self, tool: str, args: dict) -> str | dict:
+        """Llama una herramienta de lectura. Si la conexión falla o la sesión vence, reintenta sola
+        (DROPI_MAX_REINTENTOS veces, esperando 2, 5, 10… segundos) antes de rendirse."""
         if tool not in READ_ONLY_TOOLS:
             raise PermissionError(f"{tool} no está permitido: DROPI MAX solo usa herramientas de lectura")
+        intentos = max(1, int(os.environ.get("DROPI_MAX_REINTENTOS", "4")))
+        esperas = [2, 5, 10, 20, 40]
+        ultimo: Exception | None = None
+        for i in range(intentos):
+            try:
+                return await self._call_once(tool, args)
+            except PermissionError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - red caída, sesión vencida, servidor ocupado
+                ultimo = exc
+                if i < intentos - 1:
+                    await asyncio.sleep(esperas[min(i, len(esperas) - 1)])
+        raise ConexionMCPError(f"MCP de Dropi sin respuesta tras {intentos} intentos ({type(ultimo).__name__})") from ultimo
+
+    async def _call_once(self, tool: str, args: dict) -> str | dict:
         from mcp import ClientSession
         from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
@@ -65,11 +88,14 @@ class DropiMCP:
         async with create_mcp_http_client(headers=headers) as http:
             async with streamable_http_client(self.url, http_client=http) as (read, write, *_):
                 async with ClientSession(read, write) as session:
-                    await session.initialize()
+                    await session.initialize()  # sesión nueva en cada llamada: si la anterior venció, se abre otra
                     res = await session.call_tool(tool, args)
+        text = "\n".join(getattr(c, "text", "") for c in res.content)
+        if getattr(res, "isError", False) or SESION_VENCIDA.search(text or ""):
+            raise ConexionMCPError("el MCP de Dropi respondió con error de sesión o de herramienta")
         if getattr(res, "structuredContent", None):
             return res.structuredContent
-        return "\n".join(getattr(c, "text", "") for c in res.content)
+        return text
 
     async def list_orders(self, frm: str, until: str) -> list[dict]:
         out, start = [], 0

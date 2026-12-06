@@ -223,3 +223,33 @@ def test_catalogo_y_resumen_diario():
     tz = ZoneInfo("America/Mexico_City")
     assert RD.segundos_hasta_envio(datetime(2026, 12, 5, 7, 0, tzinfo=tz)) == 3600
     assert RD.segundos_hasta_envio(datetime(2026, 12, 5, 9, 0, tzinfo=tz)) == 23 * 3600
+
+
+def test_reconexion_sola(monkeypatch):
+    """Si la sesión del MCP vence, reintenta solo y mientras tanto sigue con la última lectura buena."""
+    import asyncio
+    from datetime import datetime
+    from dropi_max import data as D, mcp_live
+    from dropi_max.cuentas import cuenta
+    monkeypatch.setenv("DROPI_MAX_REINTENTOS", "3")
+    real_sleep = asyncio.sleep
+    monkeypatch.setattr(mcp_live.asyncio, "sleep", lambda s: real_sleep(0))
+    n = {"i": 0}
+
+    async def flaky(self, tool, args):
+        n["i"] += 1
+        if n["i"] < 3:
+            raise mcp_live.ConexionMCPError("sesión MCP no válida")
+        return "ok"
+    monkeypatch.setattr(mcp_live.DropiMCP, "_call_once", flaky)
+    assert asyncio.run(mcp_live.DropiMCP("http://x", "t").call("list_categories", {})) == "ok" and n["i"] == 3
+    # cae la conexión: se devuelve la última lectura buena, marcada como reconectando
+    monkeypatch.setenv("DROPI_MAX_SOURCE", "mcp")
+    c = cuenta("mx")
+    monkeypatch.setattr(type(c), "conectada", property(lambda self: True), raising=False)
+    buena = D.Dataset([D.Order("1", "ENTREGADO", "MONTERREY", "AMPM", 100, datetime(2026, 12, 5))], "mcp", "En vivo", datetime(2026, 12, 5, 9))
+    D.ULTIMA_BUENA["mx"] = buena
+    monkeypatch.setattr(mcp_live, "load_live", lambda c: (_ for _ in ()).throw(mcp_live.ConexionMCPError("caído")))
+    d = D.load_dataset("mx")
+    assert len(d.orders) == 1 and "reconectando" in d.label and D.ESTADO_CONEXION["mx"]["ok"] is False
+    D.ULTIMA_BUENA.clear(); D.ESTADO_CONEXION.clear()

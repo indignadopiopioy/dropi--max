@@ -140,10 +140,22 @@ def _snapshot_keys():
 
 async def refresher(app: Application):
     """Cada REFRESH_MIN minutos relee los datos, edita el panel fijado y avisa solo de cambios."""
+    from .data import ESTADO_CONEXION
     while True:
-        await asyncio.sleep(REFRESH_MIN * 60)
+        cid = ds().cuenta
+        caido = ESTADO_CONEXION.get(cid, {}).get("ok") is False
+        await asyncio.sleep(60 if caido else REFRESH_MIN * 60)  # sin conexión: reintenta cada minuto
         before = STATE["last"] or _snapshot_keys()
         STATE["ds"] = await asyncio.to_thread(load_dataset, STATE["cuenta"])
+        ahora = ESTADO_CONEXION.get(cid, {}).get("ok")
+        if caido != (ahora is False):
+            txt = ("🔌 Se perdió la conexión con el MCP de Dropi. Sigo mostrando la última lectura buena y reintento solo cada minuto."
+                   if ahora is False else "✅ Conexión con el MCP de Dropi recuperada sola. Datos al día.")
+            for chat_id in set(STATE["chats"]) | set(STATE["panels"]):
+                try:
+                    await app.bot.send_message(chat_id, txt)
+                except Exception:  # noqa: BLE001
+                    pass
         after = _snapshot_keys()
         STATE["last"] = after
         await _avisar_stock(app)

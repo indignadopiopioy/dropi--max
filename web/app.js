@@ -32,7 +32,7 @@ async function header() {
   const s = await api("/api/resumen");
   const el = $("#source");
   MONEDA = s.moneda || "";
-  el.textContent = s.source === "demo" ? "DEMO SIMULADA" : s.source === "sin_conexion" ? "Cuenta sin conectar" : s.source === "mcp" ? (s.total ? "● En vivo · MCP Dropi" : "Sin conexión al MCP") : "● Datos reales · sin datos personales"; el.title = s.label;
+  el.textContent = s.source === "demo" ? "DEMO SIMULADA" : s.source === "sin_conexion" ? "Cuenta sin conectar" : s.source === "mcp" ? (/reconectando/.test(s.label) ? "⟳ Reconectando sola · últimos datos" : s.total ? "● En vivo · MCP Dropi" : "Sin conexión al MCP") : "● Datos reales · sin datos personales"; el.title = s.label;
   el.classList.toggle("demo", s.source === "demo" || s.source === "sin_conexion" || (s.source === "mcp" && !s.total));
   if (!s.total) setTimeout(() => view.insertAdjacentHTML("afterbegin", `<div class="card empty"><b>${esc(s.label)}</b><p>${esc(s.notes)}</p></div>`), 0);
   $("#clock").textContent = "Datos al " + s.as_of.replace("T", " ") + " · se actualiza cada " + s.refresh_min + " min";
